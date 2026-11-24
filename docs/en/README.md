@@ -213,6 +213,18 @@ Here admins create accounts for teammates, change roles, disable accounts, reset
 
 ---
 
+### 5.9 Toolbox
+
+![Toolbox](../images/en/tools.png)
+
+This is where third-party solving tools are managed. When a run starts, HawFlag tells the agent which tools are installed, which are not, and where custom tools live (both the built-in solver and external agents get this), so it doesn't try commands that don't exist or spend time installing things on the fly.
+
+- **Solving tools**: about 80 common tools grouped into General / Web / Crypto / Pwn / Reverse / Forensics & stego, each marked installed or not installed. Tools tagged **Basic** ship in the default Docker image (pwntools, gdb, nmap, sqlmap, tshark, binwalk, steghide, Pillow, and so on); the rest (ffuf, angr, zsteg, volatility3, hashcat, ffmpeg…) are installed on demand.
+- **Installing** (admins): click **Install** on a row, or **Install missing basic tools** to get the basic ones at once. To have everything, click **Install everything**: it queues every tool in the catalog that can be installed automatically (there are many and they are large, so expect well over ten minutes and several GB of disk; you can keep working meanwhile, and manual-install tools are not included). Installs are queued in the background, and **Log** shows the output. Only the package names written in the catalog are ever run: apt on Docker / Linux (root), Homebrew on macOS, pip for Python libraries, gem for Ruby tools. Tools with no install method on this machine show **Manual install** with instructions (for example Ghidra, jadx, SageMath, radare2).
+- **Reinstall after rebuild**: with Docker, tools installed from the toolbox are lost when the container is recreated. With this switch on (the default), they are reinstalled in the background at startup; to keep them in the image permanently, add the packages to the Dockerfile and rebuild.
+- **Custom tool packages** (admins): upload a zip / tar.gz or a single program and give it a name, description and usage. Files are extracted to `<data dir>/toolbox/custom/<name>/`, and that directory (and its `bin/`) is added to the PATH of commands; the description and usage are passed to the agent as written. Only upload programs you trust: the agent will run them directly.
+- **What is detected**: without the command sandbox, detection runs on the machine HawFlag is on (the HawFlag container in a Docker deployment). With the Docker command sandbox on, commands run in the sandbox image, so that image is what's detected; tools then have to be installed in the image (rebuild it), installing from the page is disabled, and custom tool packages are mounted read-only at `/opt/hawflag-tools` in the sandbox. After installing a tool by hand, click **Re-detect**.
+
 ## 6. Challenge details and manual control
 
 Click any challenge to open its details on the right:
@@ -456,6 +468,9 @@ Start it with `--host 0.0.0.0 --allow-host <IP or domain you use to access it>`;
 
 **Why is a challenge stuck at "Stuck"?**
 Open the challenge details and check the summaries under **Attempts** and the **Log**. You can send a hint, switch models (bulk action **Set model**), raise the max steps per challenge, or **Reset & retry**.
+
+**What if a tool is missing during a run? Will installing on the fly slow things down?**
+When a run starts the agent gets the installed / not-installed list, so it doesn't try missing tools or install things casually. Before a competition, install what you need on the **Toolbox** page (see [5.9](#59-toolbox)); tools that aren't in the catalog can be zipped and uploaded as custom tools.
 
 **How is cost calculated?**
 Estimated from the prices entered in the **Model library** (0 if no price is set). Both solving and writeup generation count toward the total cost.

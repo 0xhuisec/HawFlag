@@ -40,7 +40,7 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, attachments, secrets_store, writeup
+from . import __version__, attachments, secrets_store, toolbox, writeup
 from . import notify as notify_mod
 from .injection import detect as detect_injection
 from . import sysenv, webconfig
@@ -436,13 +436,21 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
                 print(f"首次使用：请打开控制台设置管理员账号和密码，初始化码：{setup_code}{link}",
                       file=sys.stderr, flush=True)
         tg = asyncio.create_task(_telegram_supervisor())
+        try:        # 以前通过工具库装过、容器重建后丢了的工具：后台补装
+            restored = await tools.restore()
+            if restored:
+                log.info("工具库：自动补装 %s", ", ".join(restored))
+        except Exception as e:  # noqa: BLE001 - 补装失败不影响启动
+            log.warning("工具库自动补装失败: %s", e)
         yield
         tg.cancel()
         # 服务退出（Ctrl+C）时停下所有工作区的解题：不留孤儿进程、在跑的题正确记账
         for _b, m, _w, _d in list(opened.values()):
             await m.shutdown()
 
-    app = FastAPI(title="ctf-swarm", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    tools = toolbox.activate(os.path.join(data_dir, "toolbox"))
+
+    app = FastAPI(title="HawFlag", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.bb = bb
     app.state.mgr = mgr
     app.state.workspaces = workspaces
@@ -894,6 +902,90 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
         n = await remove_leftovers(sb.docker, workspace_key(os.path.abspath(db_path)))
         _note(request, f"清理沙箱容器 {n} 个")
         return {"ok": True, "removed": n}
+
+    # ---- 工具库：清单 / 检测 / 安装 / 自定义工具包 ----
+    async def _tool_scope():
+        sb = await webconfig.build_sandbox(bb)
+        return sb if sb.mode == "docker" else None
+
+    @app.get("/api/toolbox")
+    async def toolbox_get():
+        return await tools.snapshot(await _tool_scope())
+
+    @app.post("/api/toolbox/refresh")
+    async def toolbox_refresh():
+        await tools.inventory(await _tool_scope(), refresh=True)
+        return {"ok": True}
+
+    @app.post("/api/toolbox/install")
+    async def toolbox_install(req: Request):
+        body = await req.json()
+        ids = [str(x) for x in (body.get("ids") or []) if isinstance(x, str)][:100]
+        if await _tool_scope() is not None:
+            return JSONResponse({"ok": False, "error": "已开启 Docker 命令沙箱：工具要装在沙箱镜像里，请重新构建镜像"},
+                                status_code=400)
+        try:
+            queued = tools.install(ids)
+        except toolbox.ToolboxError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+        if not queued:
+            return JSONResponse({"ok": False, "error": "没有可以安装的工具（已在安装，或这台机器上没有对应的安装方式）"},
+                                status_code=400)
+        _note(req, "安装工具：" + ", ".join(queued))
+        return {"ok": True, "queued": queued}
+
+    @app.post("/api/toolbox/settings")
+    async def toolbox_settings(req: Request):
+        body = await req.json()
+        if "auto_restore" in body:
+            tools.set_auto_restore(bool(body["auto_restore"]))
+        for tid in body.get("forget") or []:
+            tools.forget(str(tid))
+        return {"ok": True}
+
+    @app.post("/api/toolbox/custom")
+    async def toolbox_upload(request: Request, name: str = Form(...), desc: str = Form(""), usage: str = Form(""),
+                             file: UploadFile = File(...)):
+        tmp = os.path.join(tools.root, f".upload-{secrets.token_hex(8)}")
+        try:
+            size = 0
+            with open(tmp, "wb") as out:
+                while True:
+                    chunk = await file.read(1 << 20)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > toolbox.MAX_UPLOAD:
+                        return JSONResponse({"ok": False, "error": f"文件太大（上限 {toolbox.MAX_UPLOAD >> 20}MB）"},
+                                            status_code=413)
+                    out.write(chunk)
+            if not size:
+                return JSONResponse({"ok": False, "error": "文件是空的"}, status_code=400)
+            meta = await asyncio.get_running_loop().run_in_executor(
+                None, tools.add_custom, name, desc, usage, file.filename or "tool", tmp)
+        except toolbox.ToolboxError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+        finally:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+        _note(request, f"上传自定义工具 {meta['id']}（{meta['file']}，{meta['files']} 个文件）")
+        return {"ok": True, "tool": meta}
+
+    @app.post("/api/toolbox/custom/{cid}")
+    async def toolbox_custom_update(cid: str, req: Request):
+        body = await req.json()
+        if not tools.update_custom(cid, str(body.get("desc", "")), str(body.get("usage", ""))):
+            return JSONResponse({"ok": False, "error": "没有这个工具"}, status_code=404)
+        return {"ok": True}
+
+    @app.delete("/api/toolbox/custom/{cid}")
+    async def toolbox_custom_delete(cid: str, request: Request):
+        if not tools.remove_custom(cid):
+            return JSONResponse({"ok": False, "error": "没有这个工具"}, status_code=404)
+        _note(request, f"删除自定义工具 {cid}")
+        return {"ok": True}
 
     # ---- 高风险命令审批 ----
     @app.get("/api/approvals")

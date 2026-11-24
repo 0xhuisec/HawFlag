@@ -43,7 +43,7 @@ async def one_lang(b, base, setup_base, user, pw, lang, out):
     await pg.fill("#u", user); await pg.fill("#p", pw); await pg.click("#go")
     await pg.wait_for_selector("#nav"); await pg.wait_for_timeout(1500)
     # 各页面
-    for v in ("dash", "chal", "act", "facts", "flags", "models", "skills", "team"):
+    for v in ("dash", "chal", "act", "facts", "flags", "models", "skills", "team", "tools"):
         await pg.goto(f"{base}/#/{v}"); await pg.wait_for_timeout(1400)
         await shoot(pg, f"{out}/{v}.png")
     await pg.goto(f"{base}/#/chal"); await pg.wait_for_timeout(1200)

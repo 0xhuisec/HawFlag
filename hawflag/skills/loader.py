@@ -1,6 +1,6 @@
 """技能加载：按需读取 <目录>/<题型>/SKILL.md（agentskills 风格的 markdown 指南）。
 
-对标 ARTEX/Claude 的 Skills：frontmatter(name/description) + markdown 正文。
+Skills 格式：frontmatter(name/description) + markdown 正文。
 solver 只在确定题型后把对应 skill 正文注入上下文，prompt 小、更快更省。
 
 查找顺序：传入的目录（多个用 os.pathsep 分隔，如页面编辑保存的覆盖目录、用户自定义目录）→ 内置目录。

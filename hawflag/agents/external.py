@@ -23,7 +23,7 @@ import tempfile
 import time
 import uuid
 
-from .. import attachments, sysenv
+from .. import attachments, sysenv, toolbox
 from ..injection import detect as detect_injection
 from ..llm import LLMUnavailableError
 from ..models import Challenge
@@ -717,6 +717,9 @@ async def run_external(
 
         env_block = sandbox.describe().replace("read_file / write_file 用的就是它", "也就是当前目录") \
             if in_box else f"运行环境：{sysenv.os_label()}。"
+        tools_block = await toolbox.get().prompt_block(sandbox if in_box else None)
+        if tools_block:
+            env_block += "\n" + tools_block
         prompt, ctx.last_hint_id = await build_prompt(
             challenge, config, bb, skills, cli_workdir, workdir, env_block, attempt_id, direction,
             [t["name"] for t in bridge.tool_specs()])

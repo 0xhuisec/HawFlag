@@ -1,4 +1,4 @@
-"""工具框架：对标 ARTEX 的"handler 绑代码、描述可配、行为不可改"。
+"""工具框架："handler 绑代码、描述可配、行为不可改"。
 
 - Tool: name + description + JSON-Schema 参数 + 异步 handler
 - ToolRegistry: 注册 + 导出 OpenAI tools 规格 + 分发调用

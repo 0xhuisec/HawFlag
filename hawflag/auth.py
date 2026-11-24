@@ -359,7 +359,7 @@ class ControlStore:
 
 # 写请求需要的角色：默认 operator；这些前缀需要 admin
 ADMIN_WRITE_PREFIXES = ("/api/config", "/api/models", "/api/platforms", "/api/notify", "/api/users",
-                        "/api/workspaces", "/api/skills", "/api/security", "/api/sandbox")
+                        "/api/workspaces", "/api/skills", "/api/security", "/api/sandbox", "/api/toolbox")
 # /api/agents：本机 CLI 的路径 / 版本，只给管理员看
 ADMIN_READ_PREFIXES = ("/api/users", "/api/audit", "/api/security", "/api/agents")
 SELF_SERVICE = ("/api/auth/logout", "/api/auth/password", "/api/auth/me")

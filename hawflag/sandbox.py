@@ -17,6 +17,8 @@ import shlex
 import socket
 import subprocess
 import uuid
+
+from . import toolbox
 from typing import Optional
 from urllib.parse import urlsplit
 
@@ -179,6 +181,9 @@ class DockerSandbox:
         args = [self.docker, "run", "-d", "--name", self.name, *labels, "-w", "/work", "-v", f"{self.workdir}:/work"]
         if self.files_dir:
             args += ["-v", f"{self.files_dir}:/attachments:ro"]
+        tools_dir = toolbox.get().sandbox_mount()       # 管理员上传的自定义工具包：只读挂进容器
+        if tools_dir:
+            args += ["-v", f"{tools_dir}:{toolbox.SANDBOX_MOUNT}:ro"]
         args += ["--cpus", str(getattr(self.cfg, "cpus", "2") or "2"),
                  "--memory", str(getattr(self.cfg, "memory", "2g") or "2g"),
                  "--pids-limit", str(int(getattr(self.cfg, "pids", 512) or 512)),

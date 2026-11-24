@@ -61,6 +61,7 @@
       <div class="nav-sep need-admin"></div>
       <a href="#/team" data-v="team" class="need-admin"><span class="k">08</span><span class="t">团队</span></a>
       <a href="#/config" data-v="config" class="need-admin"><span class="k">09</span><span class="t">配置</span></a>
+      <a href="#/tools" data-v="tools"><span class="k">10</span><span class="t">工具库</span><span class="c" id="navTools"></span></a>
     </nav>
     <div class="rail-foot">
       <button class="cmdk" onclick="openPalette()"><svg class="ic sm"><use href="#i-search"/></svg><span>快速跳转</span><kbd id="cmdkKey">⌘K</kbd></button>
@@ -357,6 +358,48 @@
                   <button class="btn sm primary" onclick="saveSkill()">保存</button></span></div>
               <textarea id="skillText" class="mono" spellcheck="false"></textarea>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10 工具库 -->
+      <section id="tools" class="view">
+        <div class="page-head"><span class="idx">10</span><h1>工具库</h1>
+          <span class="sub">开打时会把「已安装 / 未安装」清单告诉 agent，免得它去试没有的命令或现装</span></div>
+        <div class="panel">
+          <div class="panel-head"><h2>解题工具</h2><span class="sub" id="tbScope"></span>
+            <div class="end"><button class="btn sm" onclick="refreshTools()">重新检测</button></div></div>
+          <p class="hint-line" id="tbNote" style="display:none;margin:12px 14px 0"></p>
+          <div class="toolbar">
+            <div class="seg" id="tbState"></div>
+            <div class="seg" id="tbCat"></div>
+            <div class="grow"></div>
+            <label class="check need-admin" style="margin:0" title="Docker 部署时，容器重建后通过工具库装的工具会丢；开着就会在启动时自动装回来">
+              <input type="checkbox" id="tbRestore" onchange="setToolRestore()"> 重建后自动补装</label>
+            <button class="btn sm primary need-admin" id="tbBasicBtn" onclick="installBasicTools()">安装缺少的基础工具</button>
+            <button class="btn sm need-admin" id="tbAllBtn" onclick="installAllTools()" title="把清单里所有能自动安装的工具都装上；需手动安装的不包含在内">一键全部安装</button>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl"><thead><tr><th>工具</th><th>分类</th><th>说明</th><th>状态</th><th></th></tr></thead>
+              <tbody id="tbRows"><tr><td colspan="5" class="empty-row">正在检测…</td></tr></tbody></table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>自定义工具包</h2><span class="sub">上传自己的工具；agent 会知道它放在哪、怎么用</span></div>
+          <div class="form need-admin" id="tbUploadForm">
+            <div class="row">
+              <div class="f"><label>名称</label><input id="tbName" autocomplete="off" placeholder="字母、数字、- 和 _"></div>
+              <div class="f" style="flex:2"><label>说明（会告诉 agent）</label><input id="tbDesc" autocomplete="off" placeholder="这个工具是做什么的"></div>
+            </div>
+            <div class="row" style="align-items:flex-end">
+              <div class="f" style="flex:2"><label>用法（可选）</label><input id="tbUsage" class="mono" autocomplete="off" placeholder="例如：mytool -i 文件"></div>
+              <div class="f"><label>文件（zip / tar.gz / 单个程序）</label><input id="tbFile" type="file"></div>
+              <div class="f" style="flex:0 0 auto"><button class="btn primary" id="tbUpBtn" onclick="uploadTool()"><svg class="ic sm"><use href="#i-upload"/></svg>上传</button></div>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl"><thead><tr><th>名称</th><th>说明</th><th>用法</th><th>位置</th><th class="num">大小</th><th></th></tr></thead>
+              <tbody id="tbCustom"><tr><td colspan="6" class="empty-row">还没有自定义工具</td></tr></tbody></table>
           </div>
         </div>
       </section>

@@ -1,6 +1,6 @@
 """核心工具集：shell 执行、文件读写、黑板读写、flag 提交、求助/收尾。
 
-真实攻击动作统一经 run_shell（在每题隔离工作目录里跑），对标 ARTEX
+真实攻击动作统一经 run_shell（在每题隔离工作目录里跑），遵循
 "攻击能力来自 Bash + 预装工具"的思路。CTF 目标天然隔离，这里不做
 网络范围拦截，但保留每题独立 workdir + 超时 + 回显截断。
 """
@@ -11,7 +11,7 @@ import os
 import re
 import time
 
-from .. import sysenv
+from .. import sysenv, toolbox
 from ..guard import require_approval
 from ..models import FINDING_KINDS
 from .registry import Tool, ToolContext
@@ -28,7 +28,7 @@ def _child_env() -> dict:
     env.setdefault("TERM", "xterm")
     env["PYTHONIOENCODING"] = "utf-8"      # Windows 下 Python 子进程默认按 GBK 输出
     env["PYTHONUNBUFFERED"] = "1"
-    return env
+    return toolbox.apply_env(env)           # 自定义工具包的目录加进 PATH
 
 
 def _shell_for(ctx: ToolContext) -> "sysenv.ShellSpec":

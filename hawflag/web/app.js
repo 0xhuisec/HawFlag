@@ -121,7 +121,7 @@ function cycleTheme() { const order = ["auto", "light", "dark"]; setTheme(order[
 
 // ======== 页面切换（地址栏 #页面 记住当前页）========
 const VIEWS = {dash: "总览", chal: "题目", act: "活动", facts: "共享线索", flags: "Flag", models: "模型战绩",
-  skills: "题型指南", team: "团队", config: "配置"};
+  skills: "题型指南", team: "团队", config: "配置", tools: "工具库"};
 const VIEW_ORDER = Object.keys(VIEWS);
 let CUR_VIEW = "";
 const canSee = (v) => !["team", "config"].includes(v) || ROLE === "admin";
@@ -168,6 +168,7 @@ async function showView(v, opts = {}) {
   if (v === "models") { loadModelStats(); loadRecommend(); }
   if (v === "skills") loadSkills();
   if (v === "team") loadTeam();
+  if (v === "tools") loadTools();
   // 已经在配置页、又点了一次「配置」（导航 / 快捷键 9 / ⌘K）：有未保存的修改就不重新加载，免得把修改全冲掉
   if (v === "config" && (changed || !CFG_DIRTY)) loadConfig();
 }
@@ -1794,6 +1795,121 @@ async function deleteFact(id) {
   const r = await post(`/api/facts/${id}/delete`); toast(r.ok ? "已删除" : (r.error || "失败"), r.ok ? "ok" : "err"); loadFacts();
 }
 
+// ======== 工具库 ========
+const TB = {data: null, state: "all", cat: "all", open: {}, timer: 0};
+const TB_CATS = {general: "通用", web: "Web", crypto: "密码学", pwn: "Pwn", reverse: "逆向", forensics: "取证 / 隐写"};
+const tbSize = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B";
+const tbActive = (t) => t.job && (t.job.status === "queued" || t.job.status === "running");
+async function loadTools() {
+  const d = await api("/api/toolbox");
+  if (!d || !Array.isArray(d.tools)) return;
+  TB.data = d;
+  renderTools();
+  clearTimeout(TB.timer);
+  if (d.busy && CUR_VIEW === "tools") TB.timer = setTimeout(loadTools, 2000);     // 有安装在跑：轮询进度
+}
+function tbSeg(id, items, cur, fn) {
+  $(id).innerHTML = items.map(([k, label, n]) => `<button class="${k === cur ? "on" : ""}" onclick="${fn}('${k}')">` +
+    `<span>${esc(label)}</span>${n === undefined ? "" : ` <span class="n">${n}</span>`}</button>`).join("");
+}
+function setToolState(s) { TB.state = s; renderTools(); }
+function setToolCat(c) { TB.cat = c; renderTools(); }
+function toggleToolLog(id) { TB.open[id] = !TB.open[id]; renderTools(); }
+function renderTools() {
+  const d = TB.data; if (!d) return;
+  const inImage = d.scope.startsWith("image:");
+  $("tbScope").innerHTML = inImage ? `<span>检测的是命令沙箱镜像</span> <b class="mono">${esc(d.scope.slice(6))}</b>`
+    : `<span>检测的是 HawFlag 所在的这台机器（或容器）</span>`;
+  const note = $("tbNote");
+  const msg = d.error ? "检测失败，下面的状态可能不准；点「重新检测」再试一次。"
+    : inImage ? "已开启 Docker 命令沙箱：命令在沙箱镜像里执行，工具要装进镜像（重新构建镜像）；自定义工具包会自动只读挂进沙箱。"
+    : !(d.managers.apt || d.managers.brew) ? "这台机器上没有可用的 apt / Homebrew（或不是 root）：只能自动安装 pip 能装的工具，其它的请手动安装后点「重新检测」。" : "";
+  note.style.display = msg ? "" : "none"; note.textContent = msg;
+  const n = d.tools.filter(t => t.installed).length;
+  $("navTools").textContent = `${n}/${d.tools.length}`;
+  tbSeg("tbState", [["all", "全部", d.tools.length], ["yes", "已安装", n], ["no", "未安装", d.tools.length - n]], TB.state, "setToolState");
+  tbSeg("tbCat", [["all", "全部分类"]].concat(Object.keys(TB_CATS).map(k => [k, TB_CATS[k]])), TB.cat, "setToolCat");
+  $("tbRestore").checked = !!d.auto_restore;
+  const missingBasic = d.tools.filter(t => t.basic && !t.installed && t.installable && !tbActive(t));
+  $("tbBasicBtn").style.display = missingBasic.length ? "" : "none";
+  // 「一键全部安装」：还有能自动装的就显示；缺的全是基础工具时只留上面那个按钮，免得两个按钮做同一件事
+  const missingAll = d.tools.filter(t => !t.installed && t.installable && !tbActive(t));
+  $("tbAllBtn").style.display = missingAll.length > missingBasic.length ? "" : "none";
+  const rows = d.tools.filter(t => (TB.cat === "all" || t.cat === TB.cat) &&
+    (TB.state === "all" || (TB.state === "yes") === t.installed));
+  $("tbRows").innerHTML = rows.map(t => {
+    const j = t.job, act = tbActive(t);
+    const st = act ? (j.status === "running" ? `<span class="tag warn">安装中</span>` : `<span class="tag">排队中</span>`)
+      : t.installed ? `<span class="tag ok">已安装</span>`
+      : j && j.status === "failed" ? `<span class="tag bad" title="${esc(j.error || "")}">安装失败</span>`
+      : `<span class="tag">未安装</span>`;
+    const logBtn = j && j.log ? `<button class="btn xs ghost" onclick="toggleToolLog('${t.id}')">日志</button>` : "";
+    const btn = act || t.installed ? "" : t.installable
+      ? `<button class="btn xs need-admin" title="${esc(t.how)}" onclick="installTools(['${t.id}'])">${j && j.status === "failed" ? "重试" : "安装"}</button>`
+      : !inImage ? `<span class="muted sm">需手动安装</span>` : "";
+    const manual = !t.installed && !t.installable && t.manual && !inImage ? `<div class="muted sm">${esc(t.manual)}</div>` : "";
+    const log = TB.open[t.id] && j && j.log ? `<tr class="tb-log"><td colspan="5"><pre class="mono">${esc(j.log)}</pre></td></tr>` : "";
+    return `<tr><td><b class="mono">${esc(t.name)}</b>${t.basic ? ` <span class="tag sig" title="默认镜像自带">基础</span>` : ""}</td>
+      <td><span>${esc(TB_CATS[t.cat] || t.cat)}</span></td>
+      <td><span>${esc(t.desc)}</span>${t.size ? ` <span class="muted sm mono">${esc(t.size)}</span>` : ""}${manual}</td>
+      <td>${st}</td><td class="tb-act">${logBtn}${btn}</td></tr>${log}`;
+  }).join("") || `<tr><td colspan="5" class="empty-row">没有符合条件的工具</td></tr>`;
+  $("tbCustom").innerHTML = d.custom.map(c => `<tr><td><b class="mono">${esc(c.name)}</b></td>
+      <td>${esc(c.desc || "—")}</td><td class="mono sm">${esc(c.usage || "—")}</td>
+      <td class="mono sm" title="${esc((c.top || []).join("  "))}">${esc(inImage ? "/opt/hawflag-tools/" + c.id : c.path)}</td>
+      <td class="num mono sm">${tbSize(c.size || 0)}</td>
+      <td class="tb-act"><span class="need-admin"><button class="btn xs ghost" onclick="editTool('${c.id}')">改说明</button><button class="btn xs ghost danger" onclick="deleteTool('${c.id}')">删除</button></span></td></tr>`).join("")
+    || `<tr><td colspan="6" class="empty-row">还没有自定义工具</td></tr>`;
+}
+async function refreshTools() {
+  $("tbRows").innerHTML = `<tr><td colspan="5" class="empty-row">正在检测…</td></tr>`;
+  await post("/api/toolbox/refresh"); await loadTools(); toast("已重新检测", "ok");
+}
+async function installTools(ids) {
+  const r = await post("/api/toolbox/install", {ids});
+  if (!r.ok) return toast(r.error || "安装失败", "err");
+  toast("已开始安装，可以先去做别的", "ok"); loadTools();
+}
+async function installBasicTools() {
+  const ids = TB.data.tools.filter(t => t.basic && !t.installed && t.installable && !tbActive(t)).map(t => t.id);
+  if (ids.length && await uiConfirm("安装所有缺少的基础工具？可能需要几分钟。", {okText: "安装"})) installTools(ids);
+}
+async function installAllTools() {
+  const ids = TB.data.tools.filter(t => !t.installed && t.installable && !tbActive(t)).map(t => t.id);
+  if (ids.length && await uiConfirm("安装所有还没装的工具？数量多、体积大，可能需要十几分钟以上，会占用几个 GB 磁盘；安装期间可以照常使用。", {okText: "全部安装"})) installTools(ids);
+}
+async function setToolRestore() { await post("/api/toolbox/settings", {auto_restore: $("tbRestore").checked}); toast("已保存", "ok"); }
+async function uploadTool() {
+  const name = $("tbName").value.trim(), f = $("tbFile").files[0];
+  if (!name) return toast("名称必填", "err");
+  if (!f) return toast("请选择要上传的文件", "err");
+  const fd = new FormData();
+  fd.append("name", name); fd.append("desc", $("tbDesc").value); fd.append("usage", $("tbUsage").value); fd.append("file", f);
+  $("tbUpBtn").disabled = true;
+  let r;
+  try { r = await (await fetch("/api/toolbox/custom", authed({method: "POST", body: fd}))).json(); }
+  catch (e) { r = {ok: false, error: "上传失败"}; }
+  $("tbUpBtn").disabled = false;
+  if (!r.ok) return toast(r.error || "上传失败", "err");
+  toast("已上传，下次开打 agent 就能用", "ok");
+  $("tbName").value = $("tbDesc").value = $("tbUsage").value = ""; $("tbFile").value = "";
+  loadTools();
+}
+async function editTool(id) {
+  const c = TB.data.custom.find(x => x.id === id); if (!c) return;
+  const desc = await uiDialog({message: "说明（会告诉 agent）", input: true, value: c.desc || ""});
+  if (desc === null || desc === false || desc === undefined) return;
+  const usage = await uiDialog({message: "用法（可选）", input: true, value: c.usage || ""});
+  if (usage === null || usage === false || usage === undefined) return;
+  const r = await post(`/api/toolbox/custom/${id}`, {desc, usage});
+  toast(r.ok ? "已保存" : (r.error || "保存失败"), r.ok ? "ok" : "err"); loadTools();
+}
+async function deleteTool(id) {
+  if (!(await uiConfirm("删除这个自定义工具？文件会一起删掉。", {okText: "删除", danger: true}))) return;
+  const r = await api(`/api/toolbox/custom/${id}`, {method: "DELETE"});
+  toast(r.ok ? "已删除" : (r.error || "删除失败"), r.ok ? "ok" : "err"); loadTools();
+}
+
 // ======== 题型指南 ========
 let SKILL_CUR = "web";
 async function loadSkills() {
@@ -2094,7 +2210,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (typing || e.metaKey || e.ctrlKey || e.altKey || $("palette").classList.contains("show")) return;
-  if (/^[1-9]$/.test(e.key)) { const v = VIEW_ORDER[+e.key - 1]; if (v && canSee(v)) showView(v); }
+  if (/^[0-9]$/.test(e.key)) { const v = VIEW_ORDER[(+e.key || 10) - 1]; if (v && canSee(v)) showView(v); }
   else if (e.key === "/" && SEARCH_INPUT[CUR_VIEW]) { e.preventDefault(); $(SEARCH_INPUT[CUR_VIEW]).focus(); }
   else if (e.key === "?") { e.preventDefault(); showShortcuts(); }
 });

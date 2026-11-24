@@ -5,7 +5,7 @@
 - events：执行轨迹
 - flags：命中的 flag
 
-设计对标 ARTEX 的"图是唯一真相源、agent 无共享内存只经黑板通信"。
+设计原则："黑板是唯一真相源、agent 无共享内存只经黑板通信"。
 CTF 规模用 SQLite 足够；所有读写在一个专用线程里串行执行，不阻塞事件循环。
 """
 from __future__ import annotations
@@ -259,7 +259,7 @@ class Blackboard:
         self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="blackboard")
 
     def _migrate(self) -> None:
-        """幂等迁移：给老库补新列（对标 ARTEX 的"重启即迁移"）。"""
+        """幂等迁移：给老库补新列（重启即迁移）。"""
         acols = {r["name"] for r in self._conn.execute("PRAGMA table_info(attempts)")}
         for col, ddl in (("state", "TEXT DEFAULT ''"), ("resumed_from", "INTEGER DEFAULT 0"),
                          ("direction", "TEXT DEFAULT ''"), ("runner", "TEXT DEFAULT ''")):

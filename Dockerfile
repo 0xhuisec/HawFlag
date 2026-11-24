@@ -13,10 +13,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         netcat-openbsd socat iptables openssl \
         unzip p7zip-full zstd sqlite3 jq binwalk libimage-exiftool-perl zbar-tools \
         build-essential libgmp-dev \
+        nmap sqlmap tshark steghide foremost pngcheck patchelf upx-ucl john poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
-# pwntools/pycryptodome/gmpy2/z3：解题常用；ROPgadget+capstone：rop_gadgets/disasm 专用工具；sympy：factor/rsa_attack 分解
-RUN pip install pwntools pycryptodome gmpy2 z3-solver requests ROPgadget capstone sympy
+# pwntools/pycryptodome/gmpy2/z3：解题常用；ROPgadget+capstone：rop_gadgets/disasm 专用工具；sympy：factor/rsa_attack 分解；
+# pillow/numpy/scapy/bs4/pyjwt/lxml：图片隐写、流量、网页题常用。
+# 这些是"工具库"页面里标着「基础」的工具；其余的（angr、ffuf、zsteg、volatility3…）在「工具库」页面按需安装。
+RUN pip install pwntools pycryptodome gmpy2 z3-solver requests ROPgadget capstone sympy \
+        pillow numpy scapy beautifulsoup4 pyjwt lxml
 
 # 可选：装上外部 agent 的命令行（Claude Code / Codex），用于"外部 agent"模型在容器里跑（控制台 Docker 部署、
 # 或外部 agent 勾选"在命令沙箱容器里运行"时）。默认不装（Node.js 体积较大）：
