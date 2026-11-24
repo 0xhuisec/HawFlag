@@ -20,7 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-log = logging.getLogger("ctfswarm.notify")
+log = logging.getLogger("hawflag.notify")
 
 EVENTS = {
     "solved": "解出",

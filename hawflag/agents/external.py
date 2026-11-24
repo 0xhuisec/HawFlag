@@ -33,7 +33,7 @@ from .base import AgentResult, hint_label
 from .bridge import ToolBridge
 from .solver import NO_DIGEST_REASONS, _challenge_brief, _cleanup
 
-log = logging.getLogger("ctfswarm.external")
+log = logging.getLogger("hawflag.external")
 
 POLL = 2.0                 # 秒：多久检查一次停止条件 / 超时
 DONE_GRACE = 30.0          # 秒：submit_flag / give_up 之后给 CLI 收尾（输出 result 事件、报花费）的时间
@@ -263,14 +263,14 @@ def resume_prompt(hints: list) -> str:
 def mcp_server_argv(url: str = "", token_file: str = "", spool: str = "", python: str = "",
                     script: str = "") -> list:
     """MCP 服务的启动命令。本机：用当前 Python 隔离模式（-I：不把当前目录 / PYTHONPATH 放进 sys.path，
-    题目附件里放个 json.py / ctfswarm/ 也劫持不了）显式加入本包路径后运行 ctfswarm.agent_mcp。
+    题目附件里放个 json.py / hawflag/ 也劫持不了）显式加入本包路径后运行 hawflag.agent_mcp。
     沙箱容器里：python3 直接跑拷进去的 agent_mcp.py（只用标准库）。"""
     tail = (["--spool", spool] if spool else ["--url", url]) + ["--token-file", token_file]
     if script:
         return [python or "python3", "-I", script] + tail
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     boot = (f"import sys;sys.path.insert(0,{root!r});"
-            "from ctfswarm.agent_mcp import main;sys.exit(main(sys.argv[1:]))")
+            "from hawflag.agent_mcp import main;sys.exit(main(sys.argv[1:]))")
     return [python or sys.executable, "-I", "-c", boot] + tail
 
 

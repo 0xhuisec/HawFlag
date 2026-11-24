@@ -5,16 +5,16 @@ import os
 import tempfile
 import time
 
-import ctfswarm.engine as engine_mod
-from ctfswarm import webconfig
-from ctfswarm.agents import planner, reviewer
-from ctfswarm.agents.base import AgentResult
-from ctfswarm.config import (Config, LLMEndpoint, ModelProfile, Models, Routing, RuntimeConfig,
+import hawflag.engine as engine_mod
+from hawflag import webconfig
+from hawflag.agents import planner, reviewer
+from hawflag.agents.base import AgentResult
+from hawflag.config import (Config, LLMEndpoint, ModelProfile, Models, Routing, RuntimeConfig,
                              SwarmConfig)
-from ctfswarm.engine import Swarm, _accepts_kw
-from ctfswarm.llm import LLMResult
-from ctfswarm.models import Challenge, Status
-from ctfswarm.paths import BUILTIN_SKILLS_DIR
+from hawflag.engine import Swarm, _accepts_kw
+from hawflag.llm import LLMResult
+from hawflag.models import Challenge, Status
+from hawflag.paths import BUILTIN_SKILLS_DIR
 
 
 class FakeAux:
@@ -303,8 +303,8 @@ async def test_webconfig_strategy_and_routing_fields(bb):
 # ================= 关键信息（findings）接口 =================
 def test_findings_api_roundtrip(data_dir):
     from fastapi.testclient import TestClient
-    from ctfswarm.server import TOKEN_HEADER, create_app
-    from ctfswarm.auth import required_role
+    from hawflag.server import TOKEN_HEADER, create_app
+    from hawflag.auth import required_role
     app = create_app(data_dir=data_dir, require_login=False)
     with TestClient(app, base_url="http://127.0.0.1:8899", headers={TOKEN_HEADER: app.state.api_token}) as c:
         cid = c.post("/api/challenges", json={"name": "p"}).json()["id"]

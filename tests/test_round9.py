@@ -8,9 +8,9 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from ctfswarm import attachments
-from ctfswarm.guard import DEFAULT_RULES, match_rule
-from ctfswarm.server import create_app
+from hawflag import attachments
+from hawflag.guard import DEFAULT_RULES, match_rule
+from hawflag.server import create_app
 
 
 # ================= 审批规则：只拦对本机动手的 =================
@@ -80,7 +80,7 @@ async def test_triage_keeps_a_priority_the_user_set(bb):
 
 def test_set_priority_action_marks_it_manual(data_dir):
     from fastapi.testclient import TestClient
-    from ctfswarm.server import TOKEN_HEADER
+    from hawflag.server import TOKEN_HEADER
     app = create_app(data_dir=data_dir, require_login=False)
     with TestClient(app, base_url="http://127.0.0.1:8899", headers={TOKEN_HEADER: app.state.api_token}) as c:
         cid = c.post("/api/challenges", json={"name": "c"}).json()["id"]
@@ -117,7 +117,7 @@ async def test_stream_tells_clients_when_the_workspace_is_switched(data_dir):
 
 
 async def test_stream_says_auth_expired_before_closing(data_dir, monkeypatch):
-    import ctfswarm.server as server_mod
+    import hawflag.server as server_mod
     monkeypatch.setattr(server_mod, "SSE_RECHECK", 0)
     app = create_app(data_dir=data_dir)
     control = app.state.control
@@ -135,8 +135,8 @@ async def test_stream_says_auth_expired_before_closing(data_dir, monkeypatch):
 
 # ================= 忘记密码：命令行重置 =================
 def test_reset_password_from_the_command_line(data_dir, monkeypatch, capsys):
-    from ctfswarm import cli
-    from ctfswarm.auth import ControlStore
+    from hawflag import cli
+    from hawflag.auth import ControlStore
 
     async def make():
         st = ControlStore(os.path.join(data_dir, "control.db"))

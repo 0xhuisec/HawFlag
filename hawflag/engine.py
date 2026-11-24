@@ -36,7 +36,7 @@ from .tools.media import build_media_tools
 from .tools.registry import ToolRegistry
 from .tools.sessions import build_session_tools
 
-log = logging.getLogger("ctfswarm.engine")
+log = logging.getLogger("hawflag.engine")
 
 _ACTIVE_STATES = (Status.PENDING, Status.TRIAGED, Status.STUCK, Status.RUNNING)
 MAINTENANCE_INTERVAL = 3600   # 秒：活动记录清理等维护任务的间隔

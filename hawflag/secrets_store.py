@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 
-log = logging.getLogger("ctfswarm.secrets")
+log = logging.getLogger("hawflag.secrets")
 
 SERVICE = "ctf-swarm"
 REF_PREFIX = "keyring:"

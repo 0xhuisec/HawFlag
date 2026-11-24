@@ -18,7 +18,7 @@ from openai import AsyncOpenAI
 
 from .config import LLMEndpoint
 
-log = logging.getLogger("ctfswarm.llm")
+log = logging.getLogger("hawflag.llm")
 
 
 # OpenAI 的推理模型（o1 / o3 / o4-mini…、gpt-5 系列）不接受 max_tokens 和非默认的 temperature，

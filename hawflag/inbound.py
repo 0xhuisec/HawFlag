@@ -2,7 +2,7 @@
 
 - Telegram：后台长轮询 getUpdates（在内网/NAT 后也能用），只接受配置的那个 chat 的消息；
 - 其它 IM / 自建机器人：POST /api/inbound/<渠道id>，正文用渠道的 secret 做 HMAC-SHA256 签名
-  （请求头 X-CTFSwarm-Signature: sha256=<hex>），正文 {"text": "...", "challenge": 题号或题名(可选)}。
+  （请求头 X-HawFlag-Signature: sha256=<hex>），正文 {"text": "...", "challenge": 题号或题名(可选)}。
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import logging
 import urllib.parse
 import urllib.request
 
-log = logging.getLogger("ctfswarm.inbound")
+log = logging.getLogger("hawflag.inbound")
 
 HELP = ("可用命令：\n"
         "/hint <题号或题名> <内容>  给 agent 发提示（也可以直接回复某道题的推送消息）\n"

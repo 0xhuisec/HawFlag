@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from ctfswarm import attachments, sysenv
+from hawflag import attachments, sysenv
 from tests.test_round4 import _ctx
 
 
@@ -51,7 +51,7 @@ async def test_spawn_runs_argv_lists_and_whole_command_strings(tmp_path):
 
 # ================= 3. 给模型看的路径一律用 /（Git Bash 不认反斜杠路径） =================
 async def test_listing_paths_use_forward_slashes(bb):
-    from ctfswarm.tools.core import _list_files
+    from hawflag.tools.core import _list_files
     ctx = await _ctx(bb)
     os.makedirs(os.path.join(ctx.workdir, "sub", "deeper"))
     with open(os.path.join(ctx.workdir, "sub", "deeper", "x.txt"), "w") as f:
@@ -64,7 +64,7 @@ async def test_listing_paths_use_forward_slashes(bb):
 
 # ================= 4. "重置之后"按尝试 id 判断：时钟粗（Windows 上 Python 3.12 约 16ms）也分得清先后 =================
 async def test_reset_separates_attempts_even_within_one_clock_tick(bb, monkeypatch):
-    import ctfswarm.blackboard as bbmod
+    import hawflag.blackboard as bbmod
     monkeypatch.setattr(bbmod.time, "time", lambda: 1_000_000.0)        # 所有操作都落在同一刻
     cid = await bb.add_challenge("c", category="web")
     for _ in range(2):

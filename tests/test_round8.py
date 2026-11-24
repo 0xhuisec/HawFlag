@@ -8,15 +8,15 @@ import time
 
 import pytest
 
-import ctfswarm.platforms.sync as sync_mod
-from ctfswarm import notify, webconfig
-from ctfswarm.guard import DEFAULT_RULES, match_rule
-from ctfswarm.models import Status
-from ctfswarm.platforms.base import Platform, PlatformChallenge, SubmitResult, parse_hints
-from ctfswarm.platforms.ctfd import CTFdPlatform
-from ctfswarm.platforms.generic import GenericPlatform
-from ctfswarm.recommend import recommend
-from ctfswarm.tools import core
+import hawflag.platforms.sync as sync_mod
+from hawflag import notify, webconfig
+from hawflag.guard import DEFAULT_RULES, match_rule
+from hawflag.models import Status
+from hawflag.platforms.base import Platform, PlatformChallenge, SubmitResult, parse_hints
+from hawflag.platforms.ctfd import CTFdPlatform
+from hawflag.platforms.generic import GenericPlatform
+from hawflag.recommend import recommend
+from hawflag.tools import core
 from tests.test_hardening import _ctx, _plat_ctx, _registry
 
 POSIX = os.name == "posix"
@@ -366,7 +366,7 @@ async def test_commands_typed_into_a_local_shell_session_need_approval(bb):
         await bb.decide_approval(row["id"], "denied", "tester")
         assert (await asyncio.wait_for(task, 10)).startswith("[denied]")
     finally:
-        from ctfswarm.tools.sessions import close_all_sessions
+        from hawflag.tools.sessions import close_all_sessions
         await close_all_sessions(ctx)
 
 
@@ -386,14 +386,14 @@ async def test_tcp_sessions_are_not_subject_to_command_approval(bb):
         out = await asyncio.wait_for(reg.call("session_send", ctx, {"id": "s1", "data": "rm -rf ~/", "until": "~/", "wait": 5}), 10)
         assert "rm -rf ~/" in out                                # 发给题目的数据，不拦
     finally:
-        from ctfswarm.tools.sessions import close_all_sessions
+        from hawflag.tools.sessions import close_all_sessions
         await close_all_sessions(ctx)
         srv.close()
 
 
 def test_session_output_keeps_the_tail():
     from types import SimpleNamespace as NS
-    from ctfswarm.tools.sessions import _fmt
+    from hawflag.tools.sessions import _fmt
     ctx = NS(config=NS(runtime=NS(shell_output_limit=600), flag_regex=r"flag\{[^}]+\}"))
     sess = NS(sid="s1", closed=False, close_reason="")
     out = _fmt(ctx, sess, b"banner\n" + b"x" * 5000 + b"\n1) alloc 2) free\n> ", False)
@@ -428,7 +428,7 @@ def test_ordinary_commands_are_not_held_up(cmd):
 
 # ================= 引擎 / 运行时 =================
 def test_parse_targets_survives_messy_descriptions():
-    from ctfswarm.sandbox import parse_targets
+    from hawflag.sandbox import parse_targets
     text = "入口（http://a.example:8080/x），备用 http://host:PORT/ 和 http://[::1/坏的。nc 1.2.3.4 99999 再试 nc h.example 31337"
     assert parse_targets(text) == [("a.example", 8080), ("h.example", 31337)]
     assert parse_targets("https://ctf.example/chal).") == [("ctf.example", 443)]
@@ -436,7 +436,7 @@ def test_parse_targets_survives_messy_descriptions():
 
 
 async def test_setup_errors_after_the_claim_release_the_challenge(bb, monkeypatch):
-    import ctfswarm.engine as engine_mod
+    import hawflag.engine as engine_mod
     from tests.test_round4 import _swarm, _triaged
     from tests.test_round6 import _run_until
     cid = await bb.add_challenge("wedged", category="misc")
@@ -488,7 +488,7 @@ async def test_attempts_left_open_by_a_crash_are_closed_and_resumable(bb):
 
 
 def test_trivial_outputs_do_not_count_as_repeating():
-    from ctfswarm.agents.base import _trivial_output
+    from hawflag.agents.base import _trivial_output
     assert _trivial_output("[exit=0]\n") and _trivial_output("[exit=1]\n\n") and _trivial_output("")
     assert _trivial_output("[timeout] 命令超过 5s 被终止（含其子进程）。")
     assert not _trivial_output("[exit=139]\nSegmentation fault (core dumped)")
@@ -496,7 +496,7 @@ def test_trivial_outputs_do_not_count_as_repeating():
 
 @posix_only
 async def test_silent_build_steps_are_not_a_loop(bb):
-    from ctfswarm.agents.base import run_agent_loop
+    from hawflag.agents.base import run_agent_loop
     from tests.test_hardening import Scripted, _call
     ctx = await _ctx(bb)
     script = [_call("run_shell", {"command": f"mkdir d{i}"}, str(i)) for i in range(8)]
@@ -511,8 +511,8 @@ async def test_silent_build_steps_are_not_a_loop(bb):
 
 
 async def test_failed_triage_is_retried_instead_of_saved_as_unknown(bb):
-    from ctfswarm.agents import coordinator
-    from ctfswarm.llm import LLMResult
+    from hawflag.agents import coordinator
+    from hawflag.llm import LLMResult
 
     class Client:
         def __init__(self, *replies):
@@ -540,8 +540,8 @@ async def test_failed_triage_is_retried_instead_of_saved_as_unknown(bb):
 
 
 async def test_pool_skips_a_model_that_just_failed(monkeypatch):
-    from ctfswarm import llm
-    from ctfswarm.llm import LLMResult, LLMUnavailableError, PooledLLMClient
+    from hawflag import llm
+    from hawflag.llm import LLMResult, LLMUnavailableError, PooledLLMClient
     from types import SimpleNamespace as NS
 
     class C:
@@ -568,7 +568,7 @@ async def test_pool_skips_a_model_that_just_failed(monkeypatch):
 
 async def test_backoff_is_only_cleared_by_a_reply_after_the_outage(bb):
     from types import SimpleNamespace as NS
-    from ctfswarm.agents.base import AgentResult
+    from hawflag.agents.base import AgentResult
     from tests.test_round4 import _swarm
     sw = _swarm(bb)
     cid = await bb.add_challenge("c")
@@ -591,7 +591,7 @@ async def test_backoff_is_only_cleared_by_a_reply_after_the_outage(bb):
 
 @posix_only
 def test_workdir_overview_skips_pipes(tmp_path):
-    from ctfswarm import attachments
+    from hawflag import attachments
     (tmp_path / "a.txt").write_text("hello")
     os.mkfifo(tmp_path / "pipe")
     os.symlink(str(tmp_path / "a.txt"), str(tmp_path / "link"))
@@ -616,7 +616,7 @@ async def test_queued_writes_survive_cancellation(bb):
 
 
 async def test_concurrent_wrong_passwords_are_all_counted(tmp_path):
-    from ctfswarm.auth import LOGIN_MAX_FAILS, ControlStore
+    from hawflag.auth import LOGIN_MAX_FAILS, ControlStore
     store = ControlStore(str(tmp_path / "c.db"))
     await store.create_user("root", "correct-horse", "admin")
     results = await asyncio.gather(*(store.login("root", f"guess-{i}", "9.9.9.9") for i in range(30)),
@@ -633,7 +633,7 @@ async def test_concurrent_wrong_passwords_are_all_counted(tmp_path):
 
 
 async def test_rejected_user_update_changes_nothing(tmp_path):
-    from ctfswarm.auth import ControlStore
+    from hawflag.auth import ControlStore
     store = ControlStore(str(tmp_path / "c.db"))
     await store.create_user("root", "correct-horse", "admin")
     uid = await store.create_user("bob", "bobs-password", "viewer")
@@ -650,7 +650,7 @@ async def test_rejected_user_update_changes_nothing(tmp_path):
 
 def _login_app(data_dir):
     from fastapi.testclient import TestClient
-    from ctfswarm.server import TOKEN_HEADER, create_app
+    from hawflag.server import TOKEN_HEADER, create_app
     from tests.test_round4 import _page_token
     app = create_app(data_dir=data_dir)
     c = TestClient(app, base_url="http://127.0.0.1:8899", client=("127.0.0.1", 5000))
@@ -661,9 +661,9 @@ def _login_app(data_dir):
 
 
 async def test_live_stream_stops_when_the_session_is_revoked(data_dir, monkeypatch):
-    import ctfswarm.server as server_mod
+    import hawflag.server as server_mod
     from types import SimpleNamespace as NS
-    from ctfswarm.server import create_app
+    from hawflag.server import create_app
     monkeypatch.setattr(server_mod, "SSE_RECHECK", 0)
     app = create_app(data_dir=data_dir)
     control = app.state.control
@@ -717,10 +717,10 @@ def test_csv_export_neutralises_formulas_and_url_hint_hides_credentials(data_dir
 
 
 def test_two_starts_at_once_leave_one_swarm(data_dir, monkeypatch):
-    import ctfswarm.server as server_mod
+    import hawflag.server as server_mod
 
     async def scenario():
-        from ctfswarm.server import create_app
+        from hawflag.server import create_app
         app = create_app(data_dir=data_dir, require_login=False)
         mgr, bb = app.state.mgr, app.state.bb
         await webconfig.update_models(bb, {"profiles": [{"id": "m", "base_url": "http://127.0.0.1:9/v1", "model": "x",
@@ -763,7 +763,7 @@ class _FakeKeyring:
 
 @pytest.fixture
 def keyring_mode():
-    from ctfswarm import secrets_store
+    from hawflag import secrets_store
     kr = _FakeKeyring()
     secrets_store.set_impl(kr)
     secrets_store.set_backend("keyring")
@@ -773,7 +773,7 @@ def keyring_mode():
 
 
 async def test_unreadable_keychain_does_not_wipe_secrets_on_switch_back(bb, keyring_mode):
-    from ctfswarm import secrets_store
+    from hawflag import secrets_store
     await webconfig.update_models(bb, {"profiles": [{"id": "m", "base_url": "http://x/v1", "model": "x", "api_key": "sk-live"}]})
     assert list(keyring_mode.store.values()) == ["sk-live"]
     keyring_mode.broken = True
@@ -787,7 +787,7 @@ async def test_unreadable_keychain_does_not_wipe_secrets_on_switch_back(bb, keyr
 
 
 async def test_copied_workspace_gets_its_own_keychain_entries(bb, keyring_mode, tmp_path):
-    from ctfswarm.blackboard import Blackboard
+    from hawflag.blackboard import Blackboard
     await webconfig.update_models(bb, {"profiles": [{"id": "m", "base_url": "http://x/v1", "model": "x", "api_key": "sk-src"}]})
     nb = Blackboard(str(tmp_path / "new.db"))
     for k, v in (await bb.all_settings()).items():                      # 新建比赛时"沿用当前配置"
@@ -812,8 +812,8 @@ async def test_renamed_item_keeps_its_secret_when_the_old_name_is_reused(bb, key
 # ================= 其它 =================
 def test_llm_parse_normalises_odd_shapes_and_rejects_non_replies():
     from types import SimpleNamespace as NS
-    from ctfswarm.config import LLMEndpoint
-    from ctfswarm.llm import LLMClient, MalformedResponseError
+    from hawflag.config import LLMEndpoint
+    from hawflag.llm import LLMClient, MalformedResponseError
     c = LLMClient(LLMEndpoint("http://x/v1", "k", "m"))
     msg = NS(content=[{"type": "thinking", "thinking": "hmm"}, {"type": "text", "text": "final "}, {"type": "text", "text": "answer"}],
              tool_calls=[NS(id=None, function=NS(name="run_shell", arguments={"command": "ls"}))])
@@ -827,8 +827,8 @@ def test_llm_parse_normalises_odd_shapes_and_rejects_non_replies():
 
 async def test_malformed_replies_end_the_call_as_a_plain_error(monkeypatch):
     from types import SimpleNamespace as NS
-    from ctfswarm.config import LLMEndpoint
-    from ctfswarm.llm import LLMClient, LLMUnavailableError, MalformedResponseError
+    from hawflag.config import LLMEndpoint
+    from hawflag.llm import LLMClient, LLMUnavailableError, MalformedResponseError
     c = LLMClient(LLMEndpoint("http://x/v1", "k", "m"))
     calls = []
 
@@ -837,14 +837,14 @@ async def test_malformed_replies_end_the_call_as_a_plain_error(monkeypatch):
         return NS(choices=[])
     monkeypatch.setattr(c, "_create", create)
     real_sleep = asyncio.sleep
-    monkeypatch.setattr("ctfswarm.llm.asyncio.sleep", lambda *_: real_sleep(0))      # 不真的等退避
+    monkeypatch.setattr("hawflag.llm.asyncio.sleep", lambda *_: real_sleep(0))      # 不真的等退避
     with pytest.raises(MalformedResponseError) as ei:
         await c.chat([{"role": "user", "content": "x"}])
     assert len(calls) == 2 and not isinstance(ei.value, LLMUnavailableError)      # 重试一次就结束，不当成"服务不可用"
 
 
 def test_skill_guide_with_bom_or_bad_bytes_still_loads(tmp_path):
-    from ctfswarm.skills.loader import SkillLoader
+    from hawflag.skills.loader import SkillLoader
     d = tmp_path / "web"
     d.mkdir()
     (d / "SKILL.md").write_bytes(b"\xef\xbb\xbf---\nname: web\n---\nbody \xff\xfe text\n")
@@ -853,7 +853,7 @@ def test_skill_guide_with_bom_or_bad_bytes_still_loads(tmp_path):
 
 
 def test_cli_accepts_verbose_after_the_subcommand():
-    from ctfswarm import cli
+    from hawflag import cli
     p = cli.build_parser()
     assert p.parse_args(["run", "-v"]).verbose is True and p.parse_args(["-v", "run"]).verbose is True
     assert p.parse_args(["run"]).verbose is False
@@ -861,7 +861,7 @@ def test_cli_accepts_verbose_after_the_subcommand():
 
 
 def test_resolve_falls_through_a_deleted_model():
-    from ctfswarm.config import LLMEndpoint, ModelProfile, Models, Routing
+    from hawflag.config import LLMEndpoint, ModelProfile, Models, Routing
     profs = [ModelProfile(i, i, LLMEndpoint("http://x", "k", i)) for i in ("first", "solver", "webm")]
     m = Models(profiles=profs, routing=Routing(solver="solver", by_category={"web": "webm"}, triage="gone"))
     assert m.resolve("web", "deleted-pin")[0].model == "webm"       # 以前：掉到列表第一个
@@ -901,7 +901,7 @@ async def test_triage_keeps_a_category_the_user_set_meanwhile(bb):
 
 
 def test_workspace_delete_handles_read_only_files(tmp_path):
-    from ctfswarm.workspaces import Workspaces
+    from hawflag.workspaces import Workspaces
     ws = Workspaces(str(tmp_path))
     wid = ws.create("old")
     ro = os.path.join(ws.path(wid), "runs", "ro.bin")

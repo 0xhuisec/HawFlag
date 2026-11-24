@@ -1,6 +1,6 @@
 """外部 agent（Claude Code / Codex CLI）解题：全部用假 CLI（tests/fake_agent_cli.py），绝不启动真的 claude / codex。
 
-假 CLI 会按 MCP 配置真的拉起 `ctfswarm.agent_mcp`，走 MCP 协议经桥接调用 HawFlag 的工具。
+假 CLI 会按 MCP 配置真的拉起 `hawflag.agent_mcp`，走 MCP 协议经桥接调用 HawFlag 的工具。
 """
 import asyncio
 import json
@@ -14,20 +14,20 @@ import urllib.request
 
 import pytest
 
-import ctfswarm.engine as engine_mod
-from ctfswarm import webconfig
-from ctfswarm.agents import external
-from ctfswarm.agents.bridge import ToolBridge
-from ctfswarm.agents.external import (AgentClient, AgentUnavailableError, StreamState, build_argv, clean_digest,
+import hawflag.engine as engine_mod
+from hawflag import webconfig
+from hawflag.agents import external
+from hawflag.agents.bridge import ToolBridge
+from hawflag.agents.external import (AgentClient, AgentUnavailableError, StreamState, build_argv, clean_digest,
                                       mcp_server_argv, resolve_command, run_external, _unwrap_npm_shim)
-from ctfswarm.config import (AgentSpec, Config, LLMEndpoint, ModelProfile, Models, Routing, RuntimeConfig,
+from hawflag.config import (AgentSpec, Config, LLMEndpoint, ModelProfile, Models, Routing, RuntimeConfig,
                              SwarmConfig, agent_endpoint)
-from ctfswarm.engine import Swarm
-from ctfswarm.models import Status
-from ctfswarm.paths import BUILTIN_SKILLS_DIR
-from ctfswarm.skills.loader import SkillLoader
-from ctfswarm.tools.core import build_core_tools
-from ctfswarm.tools.registry import ToolContext, ToolRegistry
+from hawflag.engine import Swarm
+from hawflag.models import Status
+from hawflag.paths import BUILTIN_SKILLS_DIR
+from hawflag.skills.loader import SkillLoader
+from hawflag.tools.core import build_core_tools
+from hawflag.tools.registry import ToolContext, ToolRegistry
 
 posix_only = pytest.mark.skipif(os.name == "nt", reason="假 CLI 用 shebang 脚本启动")
 FAKE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake_agent_cli.py")
@@ -497,8 +497,8 @@ def test_mcp_server_argv_is_isolated():
     assert "--token-file" in argv and "--token" not in argv          # 令牌不出现在进程列表里
     # 工作目录里放个同名模块也劫持不了（-I 不把当前目录放进 sys.path）
     d = tempfile.mkdtemp()
-    os.makedirs(os.path.join(d, "ctfswarm"))
-    with open(os.path.join(d, "ctfswarm", "__init__.py"), "w") as f:
+    os.makedirs(os.path.join(d, "hawflag"))
+    with open(os.path.join(d, "hawflag", "__init__.py"), "w") as f:
         f.write("raise SystemExit('hijacked')\n")
     with open(os.path.join(d, "json.py"), "w") as f:
         f.write("raise SystemExit('hijacked')\n")
@@ -606,8 +606,8 @@ async def test_webconfig_agent_profile_roundtrip(bb):
 
 def test_api_agent_detect_and_model_test(data_dir, monkeypatch):
     from fastapi.testclient import TestClient
-    from ctfswarm.server import TOKEN_HEADER, create_app
-    from ctfswarm.auth import required_role
+    from hawflag.server import TOKEN_HEADER, create_app
+    from hawflag.auth import required_role
 
     calls = []
 
@@ -675,7 +675,7 @@ async def test_in_sandbox_needs_full_network(bb):
 
 def test_usage_summary_counts_agent_clients():
     from types import SimpleNamespace as NS
-    from ctfswarm.engine import Swarm
+    from hawflag.engine import Swarm
     sw = Swarm.__new__(Swarm)
     sw._client_cache, sw._aux_cache = {}, {}
     sw._agent_clients = [NS(total_prompt=160602, total_completion=806)]

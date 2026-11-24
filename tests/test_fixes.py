@@ -1,19 +1,19 @@
-from ctfswarm.paths import BUILTIN_SKILLS_DIR
+from hawflag.paths import BUILTIN_SKILLS_DIR
 """回归：三角测量容错 / 增援止损 / 常驻 worker / 放弃后换模型 / 上下文超长恢复 / Retry-After。"""
 import asyncio
 import os
 import tempfile
 
-import ctfswarm.engine as engine_mod
-from ctfswarm.agents.base import AgentResult, _trim_history, run_agent_loop
-from ctfswarm.agents.coordinator import _normalize_verdict, triage_all
-from ctfswarm.config import (Config, LLMEndpoint, ModelProfile, Models, Routing,
+import hawflag.engine as engine_mod
+from hawflag.agents.base import AgentResult, _trim_history, run_agent_loop
+from hawflag.agents.coordinator import _normalize_verdict, triage_all
+from hawflag.config import (Config, LLMEndpoint, ModelProfile, Models, Routing,
                              RuntimeConfig, SwarmConfig)
-from ctfswarm.engine import Swarm
-from ctfswarm.llm import ContextLengthError, LLMResult, _retry_after
-from ctfswarm.models import Status
-from ctfswarm.tools.core import build_core_tools
-from ctfswarm.tools.registry import ToolContext, ToolRegistry
+from hawflag.engine import Swarm
+from hawflag.llm import ContextLengthError, LLMResult, _retry_after
+from hawflag.models import Status
+from hawflag.tools.core import build_core_tools
+from hawflag.tools.registry import ToolContext, ToolRegistry
 
 
 def _cfg(concurrency=2):

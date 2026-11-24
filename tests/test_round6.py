@@ -9,12 +9,12 @@ from types import SimpleNamespace
 
 import pytest
 
-import ctfswarm.engine as engine_mod
-from ctfswarm import attachments, secrets_store, webconfig
-from ctfswarm.config import LLMEndpoint, ModelProfile, Models, Routing
-from ctfswarm.llm import LLMUnavailableError
-from ctfswarm.platforms.base import PlatformChallenge, SubmitResult
-from ctfswarm.tools.registry import ToolContext
+import hawflag.engine as engine_mod
+from hawflag import attachments, secrets_store, webconfig
+from hawflag.config import LLMEndpoint, ModelProfile, Models, Routing
+from hawflag.llm import LLMUnavailableError
+from hawflag.platforms.base import PlatformChallenge, SubmitResult
+from hawflag.tools.registry import ToolContext
 from tests.test_round4 import _cfg, _ctx, _swarm, _triaged
 
 
@@ -46,7 +46,7 @@ async def test_workdir_failure_releases_the_challenge_and_keeps_the_swarm_alive(
 
     async def fake_solve(ch, *a, **k):
         solved.append(ch.id)
-        from ctfswarm.agents.base import AgentResult
+        from hawflag.agents.base import AgentResult
         return AgentResult("solved", 1, "flag{ok}")
 
     monkeypatch.setattr(engine_mod.Swarm, "_prepare_workdir", prep)
@@ -91,7 +91,7 @@ async def test_run_cancels_remaining_workers_when_one_crashes(bb, monkeypatch):
 
 # ================= 2. CLI import-ctfd：平台给的 id 不能拼出目录穿越 =================
 async def test_cli_ctfd_import_cannot_escape_the_attachments_dir(bb, tmp_path, monkeypatch):
-    from ctfswarm import cli
+    from hawflag import cli
     seen = []
 
     class FakeCTFd:
@@ -121,7 +121,7 @@ async def test_cli_ctfd_import_cannot_escape_the_attachments_dir(bb, tmp_path, m
 # ================= 3. 命令输出边读边截，不整段留在内存 =================
 async def test_huge_output_is_clipped_while_reading_and_middle_flag_is_found(bb):
     ctx = await _ctx(bb)
-    from ctfswarm.tools.core import OutputCapture
+    from hawflag.tools.core import OutputCapture
     cap = OutputCapture(ctx, limit=1000)
     for i in range(2000):                                    # 约 2MB，flag 跨两块
         chunk = b"A" * 1023 + b"\n"
@@ -137,14 +137,14 @@ async def test_huge_output_is_clipped_while_reading_and_middle_flag_is_found(bb)
 
 
 def test_partial_utf8_at_cut_points_decodes_cleanly():
-    from ctfswarm.tools.core import _decode_part
+    from hawflag.tools.core import _decode_part
     data = "中文内容".encode("utf-8")
     assert _decode_part(data[1:-1]) == "文内"
 
 
 # ================= 4. 同一个错误 flag 不会被两个 worker 重复提交 =================
 async def test_concurrent_identical_wrong_flags_are_submitted_once(bb):
-    from ctfswarm.tools.core import _submit_flag
+    from hawflag.tools.core import _submit_flag
     cid = await bb.add_challenge("c", category="web", platform="ctfd", ext_id="9")
     ch = await bb.get_challenge(cid)
     calls = []
@@ -196,7 +196,7 @@ def test_env_key_fallback_only_for_official_openai(monkeypatch):
 # ================= 6. 统计接口不解析推送密钥 =================
 def test_stats_does_not_resolve_notify_secrets(data_dir, monkeypatch):
     from fastapi.testclient import TestClient
-    from ctfswarm.server import TOKEN_HEADER, create_app
+    from hawflag.server import TOKEN_HEADER, create_app
     app = create_app(data_dir=data_dir, require_login=False)
     c = TestClient(app, base_url="http://127.0.0.1:8899")
     h = {TOKEN_HEADER: app.state.api_token}
@@ -221,7 +221,7 @@ async def test_broken_model_only_blocks_challenges_routed_to_it(bb, monkeypatch)
         tried.append(ch.id)
         if client.clients[0].ep.model == "bad-m":
             raise LLMUnavailableError("LLM 请求被拒绝(HTTP 401): bad key")
-        from ctfswarm.agents.base import AgentResult
+        from hawflag.agents.base import AgentResult
         return AgentResult("solved", 1, "flag{w}")
 
     monkeypatch.setattr(engine_mod, "triage_all", _triaged)

@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from ctfswarm.blackboard import Blackboard
+from hawflag.blackboard import Blackboard
 
 
 @pytest.fixture

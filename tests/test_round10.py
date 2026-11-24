@@ -7,12 +7,12 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-import ctfswarm.engine as engine_mod
-from ctfswarm import webconfig
-from ctfswarm.blackboard import Blackboard
-from ctfswarm.engine import Swarm
-from ctfswarm.llm import LLMResult, LLMUnavailableError, MalformedResponseError, PooledLLMClient
-from ctfswarm.models import Status
+import hawflag.engine as engine_mod
+from hawflag import webconfig
+from hawflag.blackboard import Blackboard
+from hawflag.engine import Swarm
+from hawflag.llm import LLMResult, LLMUnavailableError, MalformedResponseError, PooledLLMClient
+from hawflag.models import Status
 from tests.test_hardening import Scripted, _call, _ctx, _registry
 from tests.test_round4 import _swarm, _triaged
 from tests.test_round8 import keyring_mode  # noqa: F401 - pytest fixture
@@ -146,7 +146,7 @@ async def test_swapping_notify_names_keeps_each_url(bb, keyring_mode):  # noqa: 
 # ================= 4. 同样的调用、输出只差几个字节也算原地打转 =================
 @pytest.mark.skipif(not POSIX, reason="需要 POSIX shell")
 async def test_identical_calls_with_slightly_changing_output_are_caught(bb):
-    from ctfswarm.agents.base import CALL_REPEAT_STOP, CALL_REPEAT_WARN, run_agent_loop
+    from hawflag.agents.base import CALL_REPEAT_STOP, CALL_REPEAT_WARN, run_agent_loop
     ctx = await _ctx(bb)
     # 每次输出都多一个计数（像 Date 头 / nonce），主体一样
     cmd = {"command": "echo 403 Forbidden; echo x >> n.txt; wc -l < n.txt"}
@@ -159,7 +159,7 @@ async def test_identical_calls_with_slightly_changing_output_are_caught(bb):
 
 @pytest.mark.skipif(not POSIX, reason="需要 POSIX shell")
 async def test_a_few_polls_are_not_cut_off(bb):
-    from ctfswarm.agents.base import CALL_REPEAT_WARN, run_agent_loop
+    from hawflag.agents.base import CALL_REPEAT_WARN, run_agent_loop
     ctx = await _ctx(bb)
     cmd = {"command": "echo x >> n.txt; wc -l < n.txt"}
     script = [_call("run_shell", cmd, str(i)) for i in range(CALL_REPEAT_WARN - 1)] + [_call("give_up", {"reason": "r"}, "99")]

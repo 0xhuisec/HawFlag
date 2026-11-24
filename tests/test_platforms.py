@@ -1,9 +1,9 @@
 import tempfile
 
-from ctfswarm.platforms import build_platform, PLATFORM_TYPES
-from ctfswarm.platforms.ctfd import CTFdPlatform
-from ctfswarm.platforms.generic import GenericPlatform
-from ctfswarm.platforms.gzctf import GZCTFPlatform
+from hawflag.platforms import build_platform, PLATFORM_TYPES
+from hawflag.platforms.ctfd import CTFdPlatform
+from hawflag.platforms.generic import GenericPlatform
+from hawflag.platforms.gzctf import GZCTFPlatform
 
 
 def test_ctfd_cookie_flow(mock_ctf):

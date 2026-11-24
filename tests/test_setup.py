@@ -4,15 +4,15 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from ctfswarm import cli
-from ctfswarm.auth import ControlStore
-from ctfswarm.server import TOKEN_HEADER, create_app
+from hawflag import cli
+from hawflag.auth import ControlStore
+from hawflag.server import TOKEN_HEADER, create_app
 
 BASE = "http://127.0.0.1:8899"
 
 
 def _page_token(c) -> str:
-    m = re.search(r'name="ctfswarm-token" content="([^"]+)"', c.get("/").text)
+    m = re.search(r'name="hawflag-token" content="([^"]+)"', c.get("/").text)
     return m.group(1) if m else ""
 
 
@@ -25,8 +25,8 @@ def test_fresh_install_shows_setup_and_blocks_everything_else(data_dir):
     app = create_app(data_dir=data_dir)                        # 默认：必须登录
     c = _local(app)
     page = c.get("/")
-    assert 'id="setupForm"' in page.text and 'name="ctfswarm-mode" content="setup"' in page.text
-    assert 'name="ctfswarm-setup-code" content="1"' in page.text   # 本机打开也要初始化码（本机端口转发进来的请求也像"本机"）
+    assert 'id="setupForm"' in page.text and 'name="hawflag-mode" content="setup"' in page.text
+    assert 'name="hawflag-setup-code" content="1"' in page.text   # 本机打开也要初始化码（本机端口转发进来的请求也像"本机"）
     me = c.get("/api/auth/me").json()
     assert me == {"accounts_enabled": False, "user": None, "login_required": True, "setup_required": True,
                   "setup_code_required": True}
@@ -83,7 +83,7 @@ def test_remote_setup_needs_the_setup_code(data_dir):
     remote = TestClient(app, base_url=BASE, client=("203.0.113.9", 40000))          # 别的机器直接连过来
     proxied = TestClient(app, base_url="http://ctf.example.com", client=("127.0.0.1", 40000))   # 经本机反向代理
     for c in (remote, proxied):
-        assert 'name="ctfswarm-setup-code" content="1"' in c.get("/").text
+        assert 'name="hawflag-setup-code" content="1"' in c.get("/").text
         assert c.get("/api/auth/me").json()["setup_code_required"]
         assert code not in c.get("/").text and code.replace("-", "") not in c.get("/").text      # 页面里不能带出初始化码
     tok = {TOKEN_HEADER: app.state.api_token}
@@ -182,7 +182,7 @@ def test_non_ascii_code_and_token_are_rejected_not_500(data_dir):
 
 
 def test_setup_code_guessing_is_capped_across_spoofed_sources(data_dir, monkeypatch):
-    from ctfswarm import auth
+    from hawflag import auth
     monkeypatch.setattr(auth, "SETUP_GLOBAL_MAX_FAILS", 12)
     app = create_app(data_dir=data_dir)
     tok = {TOKEN_HEADER: app.state.api_token}
@@ -195,7 +195,7 @@ def test_setup_code_guessing_is_capped_across_spoofed_sources(data_dir, monkeypa
 
 
 async def test_login_lockout_is_per_source_and_bounded(tmp_path):
-    from ctfswarm import auth
+    from hawflag import auth
     store = ControlStore(str(tmp_path / "c.db"))
     await store.create_user("root", "correct-horse", "admin")
     for _ in range(auth.LOGIN_MAX_FAILS):

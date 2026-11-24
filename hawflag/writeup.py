@@ -12,7 +12,7 @@ import re
 import time
 from typing import Optional
 
-log = logging.getLogger("ctfswarm.writeup")
+log = logging.getLogger("hawflag.writeup")
 
 # 语言代码 → 写给模型的语言名
 LANGS = {"zh": "简体中文", "en": "English", "ja": "日本語", "ko": "한국어"}

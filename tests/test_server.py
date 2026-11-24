@@ -3,7 +3,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from ctfswarm.server import TOKEN_HEADER, create_app
+from hawflag.server import TOKEN_HEADER, create_app
 
 
 def _app(data_dir, **kw):
@@ -101,7 +101,7 @@ def test_dns_rebinding_host_rejected(raw):
     _app_, c = raw
     for path in ("/", "/api/config", "/api/flags", "/static/app.js"):
         assert c.get(path, headers={"Host": "evil.example:8899"}).status_code == 403
-    assert "ctfswarm-token" not in c.get("/", headers={"Host": "evil.example"}).text
+    assert "hawflag-token" not in c.get("/", headers={"Host": "evil.example"}).text
 
 
 def test_loopback_variants_and_allow_host(data_dir):
@@ -115,5 +115,5 @@ def test_loopback_variants_and_allow_host(data_dir):
 def test_token_injected_into_page(raw):
     app, c = raw
     html = c.get("/").text
-    assert f'<meta name="ctfswarm-token" content="{app.state.api_token}">' in html
+    assert f'<meta name="hawflag-token" content="{app.state.api_token}">' in html
     assert c.get("/docs").status_code == 404   # 关掉自带的 API 文档页

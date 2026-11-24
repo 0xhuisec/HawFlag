@@ -12,7 +12,7 @@ from ..blackboard import Blackboard
 from ..llm import LLMClient
 from ..models import CATEGORIES, Challenge, Status
 
-log = logging.getLogger("ctfswarm.coord")
+log = logging.getLogger("hawflag.coord")
 
 TRIAGE_SYSTEM = """你是 CTF 赛事指挥。给你一批题目的名称与描述，为每道题判断：
 - category: 从 [web, crypto, reverse, pwn, misc, car, unknown] 选一个（car=车联网/IoT/CAN）

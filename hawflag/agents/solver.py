@@ -20,7 +20,7 @@ from ..tools.sessions import close_all_sessions
 from ..tools.core import format_findings
 from .base import AgentResult, hint_label, run_agent_loop, snapshot
 
-log = logging.getLogger("ctfswarm.solver")
+log = logging.getLogger("hawflag.solver")
 
 # 这些结束原因不是"打不出来"，不需要阶段总结
 NO_DIGEST_REASONS = {"solved", *INTERRUPT_REASONS}

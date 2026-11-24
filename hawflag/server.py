@@ -62,13 +62,13 @@ from .agents import external as external_agents
 
 AGENT_DETECT_TTL = 5.0     # 秒：/api/agents/detect 的结果缓存
 
-log = logging.getLogger("ctfswarm.server")
+log = logging.getLogger("hawflag.server")
 
 # ---- 访问控制 ----
 # 控制台能驱动 agent 在本机执行任意 shell，所以必须挡住：
 #   1) 跨站请求（你浏览的任意网页向 127.0.0.1:8899 发 POST）→ 写操作要求 Origin 同源 + 启动时随机 token 头；
 #   2) DNS rebinding（恶意域名解析到 127.0.0.1 后同源读写）→ 所有请求校验 Host 白名单。
-TOKEN_HEADER = "X-CTFSwarm-Token"
+TOKEN_HEADER = "X-HawFlag-Token"
 _LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -1241,7 +1241,8 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
         ch = next((c for c in await webconfig.notify_channels(bb)
                    if c.get("id") == channel_id and c.get("inbound") and c.get("enabled", True)), None)
         if ch is None or not verify_signature(ch.get("secret", ""), raw,
-                                              request.headers.get("x-ctfswarm-signature", "")):
+                                              (request.headers.get("x-hawflag-signature")
+                                               or request.headers.get("x-ctfswarm-signature", ""))):
             return denied
         try:
             data = json.loads(raw or b"{}")
@@ -1265,34 +1266,34 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
     @app.get("/metrics")
     async def metrics():
         snap = await bb.metrics_snapshot()
-        lines = ["# HELP ctfswarm_challenges 各状态的题目数", "# TYPE ctfswarm_challenges gauge"]
+        lines = ["# HELP hawflag_challenges 各状态的题目数", "# TYPE hawflag_challenges gauge"]
         for st, n in sorted(snap["status"].items()):
-            lines.append(f'ctfswarm_challenges{{status="{_esc(st)}"}} {n}')
-        lines += ["# HELP ctfswarm_cost_usd 估算总花费（美元）", "# TYPE ctfswarm_cost_usd gauge",
-                  f"ctfswarm_cost_usd {snap['cost']:.6f}",
-                  "# HELP ctfswarm_tokens_total 累计 token", "# TYPE ctfswarm_tokens_total counter",
-                  f'ctfswarm_tokens_total{{kind="prompt"}} {snap["tokens"]["prompt"]}',
-                  f'ctfswarm_tokens_total{{kind="completion"}} {snap["tokens"]["completion"]}',
-                  "# HELP ctfswarm_attempts_total 解题尝试次数", "# TYPE ctfswarm_attempts_total counter"]
+            lines.append(f'hawflag_challenges{{status="{_esc(st)}"}} {n}')
+        lines += ["# HELP hawflag_cost_usd 估算总花费（美元）", "# TYPE hawflag_cost_usd gauge",
+                  f"hawflag_cost_usd {snap['cost']:.6f}",
+                  "# HELP hawflag_tokens_total 累计 token", "# TYPE hawflag_tokens_total counter",
+                  f'hawflag_tokens_total{{kind="prompt"}} {snap["tokens"]["prompt"]}',
+                  f'hawflag_tokens_total{{kind="completion"}} {snap["tokens"]["completion"]}',
+                  "# HELP hawflag_attempts_total 解题尝试次数", "# TYPE hawflag_attempts_total counter"]
         for a in snap["attempts"]:
-            lines.append(f'ctfswarm_attempts_total{{model="{_esc(a["model"])}",result="{a["result"]}"}} {a["n"]}')
-        lines += ["# HELP ctfswarm_submissions_total 平台提交次数", "# TYPE ctfswarm_submissions_total counter"]
+            lines.append(f'hawflag_attempts_total{{model="{_esc(a["model"])}",result="{a["result"]}"}} {a["n"]}')
+        lines += ["# HELP hawflag_submissions_total 平台提交次数", "# TYPE hawflag_submissions_total counter"]
         for st, n in sorted(snap["submissions"].items()):
-            lines.append(f'ctfswarm_submissions_total{{status="{_esc(st)}"}} {n}')
+            lines.append(f'hawflag_submissions_total{{status="{_esc(st)}"}} {n}')
         sw = mgr.swarm if mgr.running else None
         workers = sw.worker_snapshot() if sw else []
-        lines += ["# HELP ctfswarm_running 是否在解题", "# TYPE ctfswarm_running gauge",
-                  f"ctfswarm_running {1 if mgr.running else 0}",
-                  "# HELP ctfswarm_workers 各状态的 worker 数", "# TYPE ctfswarm_workers gauge"]
+        lines += ["# HELP hawflag_running 是否在解题", "# TYPE hawflag_running gauge",
+                  f"hawflag_running {1 if mgr.running else 0}",
+                  "# HELP hawflag_workers 各状态的 worker 数", "# TYPE hawflag_workers gauge"]
         for state in ("working", "idle"):
-            lines.append(f'ctfswarm_workers{{state="{state}"}} {sum(1 for w in workers if w.get("state") == state)}')
-        lines += ["# HELP ctfswarm_llm_errors_total 模型调用失败次数（本次运行）", "# TYPE ctfswarm_llm_errors_total counter"]
+            lines.append(f'hawflag_workers{{state="{state}"}} {sum(1 for w in workers if w.get("state") == state)}')
+        lines += ["# HELP hawflag_llm_errors_total 模型调用失败次数（本次运行）", "# TYPE hawflag_llm_errors_total counter"]
         for cl in (sw._client_cache.values() if sw else []):
-            lines.append(f'ctfswarm_llm_errors_total{{model="{_esc(cl.ep.model)}"}} {cl.errors}')
-        lines += ["# HELP ctfswarm_pending_approvals 等待批准的命令数", "# TYPE ctfswarm_pending_approvals gauge",
-                  f"ctfswarm_pending_approvals {snap['pending_approvals']}",
-                  "# HELP ctfswarm_events 活动记录条数", "# TYPE ctfswarm_events gauge",
-                  f"ctfswarm_events {snap['events']}"]
+            lines.append(f'hawflag_llm_errors_total{{model="{_esc(cl.ep.model)}"}} {cl.errors}')
+        lines += ["# HELP hawflag_pending_approvals 等待批准的命令数", "# TYPE hawflag_pending_approvals gauge",
+                  f"hawflag_pending_approvals {snap['pending_approvals']}",
+                  "# HELP hawflag_events 活动记录条数", "# TYPE hawflag_events gauge",
+                  f"hawflag_events {snap['events']}"]
         return PlainTextResponse("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4; charset=utf-8")
 
     @app.get("/api/security/metrics")
@@ -1616,11 +1617,11 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
             with open(os.path.join(web_dir, page), encoding="utf-8") as f:
                 html = f.read()
             if setup:
-                html = html.replace("</head>", '<meta name="ctfswarm-mode" content="setup">\n'
-                                    '<meta name="ctfswarm-setup-code" content="1">\n</head>', 1)
+                html = html.replace("</head>", '<meta name="hawflag-mode" content="setup">\n'
+                                    '<meta name="hawflag-setup-code" content="1">\n</head>', 1)
             # 静态资源带上版本号（文件修改时间）：升级后浏览器不会拿旧缓存的 JS/CSS 配新页面
             html = re.sub(r'(/static/[\w.-]+\.(?:css|js))(?=")', lambda m: f"{m.group(1)}?v={_asset_ver(m.group(1))}", html)
-            meta = f'<meta name="ctfswarm-token" content="{user.csrf if user else token}">'
+            meta = f'<meta name="hawflag-token" content="{user.csrf if user else token}">'
             return HTMLResponse(html.replace("</head>", meta + "\n</head>", 1),
                                 headers={"Cache-Control": "no-store"})
         app.mount("/static", StaticFiles(directory=web_dir), name="static")

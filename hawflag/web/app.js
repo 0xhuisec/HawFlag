@@ -14,8 +14,8 @@ const T = (s) => (window.I18N ? window.I18N.t(s) : s);          // 非 DOM 文�
 const ic = (name, cls = "sm") => `<svg class="ic ${cls}"><use href="#i-${name}"/></svg>`;
 
 // 控制台 token：单人模式是每次启动随机生成的 token；启用账号后是本次登录会话的 CSRF token
-let TOKEN = (document.querySelector('meta[name="ctfswarm-token"]') || {}).content || "";
-const authed = (o = {}) => ({...o, headers: {...(o.headers || {}), "X-CTFSwarm-Token": TOKEN}});
+let TOKEN = (document.querySelector('meta[name="hawflag-token"]') || {}).content || "";
+const authed = (o = {}) => ({...o, headers: {...(o.headers || {}), "X-HawFlag-Token": TOKEN}});
 let OFFLINE = false;
 function setOffline(v) {
   if (OFFLINE === v) return;
@@ -1968,7 +1968,7 @@ function onNotifyType(row) {
   row.querySelector(".n_inbound_hint").textContent = typ === "telegram"
     ? "Telegram：后台自动收消息，只接受上面 chat_id 那个聊天里的消息。"
     : typ === "webhook" ? `其它 IM / 自建机器人：POST ${location.origin}/api/inbound/${id}，正文 {"text": "/hint 题号 内容"}，`
-      + "请求头 X-CTFSwarm-Signature: sha256=<用签名密钥对正文做 HMAC-SHA256>。" : "";
+      + "请求头 X-HawFlag-Signature: sha256=<用签名密钥对正文做 HMAC-SHA256>。" : "";
 }
 function gatherNotify() {
   return [...document.querySelectorAll("#notifyList .nrow")].map(r => ({

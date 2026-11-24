@@ -36,7 +36,7 @@ RUN useradd -m -u 1000 -s /bin/bash ctf
 
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
-COPY ctfswarm ./ctfswarm
+COPY hawflag ./hawflag
 RUN pip install .
 
 VOLUME ["/data"]

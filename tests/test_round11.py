@@ -8,14 +8,14 @@ import time
 
 import pytest
 
-import ctfswarm.platforms.sync as sync_mod
-from ctfswarm import guard, writeup
-from ctfswarm.blackboard import Blackboard
-from ctfswarm.guard import DEFAULT_RULES, match_rule
-from ctfswarm.platforms.base import PlatformChallenge, RateLimited
-from ctfswarm.platforms.ctfd import CTFdPlatform
-from ctfswarm.sandbox import parse_targets
-from ctfswarm.tools import core
+import hawflag.platforms.sync as sync_mod
+from hawflag import guard, writeup
+from hawflag.blackboard import Blackboard
+from hawflag.guard import DEFAULT_RULES, match_rule
+from hawflag.platforms.base import PlatformChallenge, RateLimited
+from hawflag.platforms.ctfd import CTFdPlatform
+from hawflag.sandbox import parse_targets
+from hawflag.tools import core
 from tests.test_hardening import _ctx, _registry
 from tests.test_writeup import FakeWriter, _solved_with_log
 
@@ -232,7 +232,7 @@ async def test_real_http_429_still_backs_off(bb, monkeypatch):
     assert rep.rate_limited
 
     from tests.test_round4 import _swarm
-    import ctfswarm.engine as engine_mod
+    import hawflag.engine as engine_mod
     sw = _swarm(bb)
 
     async def limited(*a, **k):
@@ -244,7 +244,7 @@ async def test_real_http_429_still_backs_off(bb, monkeypatch):
 
 
 def test_get_json_raises_rate_limited_on_429():
-    from ctfswarm.platforms.base import Platform
+    from hawflag.platforms.base import Platform
     p = Platform("http://x")
     p._request = lambda *a, **k: (429, "slow down")
     with pytest.raises(RateLimited):
@@ -269,7 +269,7 @@ async def test_denied_input_closes_a_session_with_a_pending_half_line(bb):
         out = await reg.call("session_send", ctx, {"id": "s1", "data": "dow", "wait": 0.1})
         assert out.startswith("[error]")
     finally:
-        from ctfswarm.tools.sessions import close_all_sessions
+        from hawflag.tools.sessions import close_all_sessions
         await close_all_sessions(ctx)
 
 
@@ -286,7 +286,7 @@ async def test_denied_first_input_keeps_the_session(bb):
         assert (await asyncio.wait_for(task, 10)).startswith("[denied]")
         assert "s1" in ctx.sessions                           # 这次的内容根本没发出去：会话还能接着用
     finally:
-        from ctfswarm.tools.sessions import close_all_sessions
+        from hawflag.tools.sessions import close_all_sessions
         await close_all_sessions(ctx)
 
 
@@ -322,7 +322,7 @@ async def test_sandbox_command_sessions_follow_the_approval_mode(bb, mode, held)
             assert not (await asyncio.wait_for(task, 10)).startswith("[denied]")
             assert await bb.list_approvals("pending") == []
     finally:
-        from ctfswarm.tools.sessions import close_all_sessions
+        from hawflag.tools.sessions import close_all_sessions
         await close_all_sessions(ctx)
 
 

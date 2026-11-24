@@ -19,7 +19,7 @@ from ..models import Status
 from . import build_platform
 from .base import RateLimited
 
-log = logging.getLogger("ctfswarm.sync")
+log = logging.getLogger("hawflag.sync")
 
 # 平台自由分类 → 本框架题型
 CAT_MAP = {

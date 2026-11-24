@@ -10,7 +10,7 @@ import logging
 
 from .planner import _clip, _digests_text, _findings_text, challenge_brief, parse_json_object
 
-log = logging.getLogger("ctfswarm.reviewer")
+log = logging.getLogger("hawflag.reviewer")
 
 REVIEW_TIMEOUT = 40
 VERDICTS = ("on_track", "change_direction", "stop")

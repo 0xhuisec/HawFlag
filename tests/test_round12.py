@@ -1,9 +1,9 @@
 """第十二轮：模型库"测试连接"不用先保存、获取模型列表。"""
 from fastapi.testclient import TestClient
 
-from ctfswarm import webconfig
-from ctfswarm.llm import LLMClient
-from ctfswarm.server import TOKEN_HEADER, create_app
+from hawflag import webconfig
+from hawflag.llm import LLMClient
+from hawflag.server import TOKEN_HEADER, create_app
 
 
 def _client(data_dir):
@@ -76,6 +76,6 @@ def test_model_list(data_dir, monkeypatch):
 
 
 def test_model_list_and_test_are_admin_only():
-    from ctfswarm.auth import required_role
+    from hawflag.auth import required_role
     assert required_role("POST", "/api/models/list") == "admin"
     assert required_role("POST", "/api/models/test") == "admin"

@@ -1,5 +1,5 @@
-from ctfswarm.config import LLMEndpoint, ModelProfile, Models, Routing
-from ctfswarm import webconfig
+from hawflag.config import LLMEndpoint, ModelProfile, Models, Routing
+from hawflag import webconfig
 
 
 def _ep(m):

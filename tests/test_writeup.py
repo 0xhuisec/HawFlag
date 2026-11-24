@@ -6,14 +6,14 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-import ctfswarm.engine as engine_mod
-from ctfswarm import writeup
-from ctfswarm.agents.base import AgentResult
-from ctfswarm.blackboard import Blackboard
-from ctfswarm.config import WriteupConfig
-from ctfswarm.llm import LLMResult
-from ctfswarm.models import Status
-from ctfswarm.server import TOKEN_HEADER, create_app
+import hawflag.engine as engine_mod
+from hawflag import writeup
+from hawflag.agents.base import AgentResult
+from hawflag.blackboard import Blackboard
+from hawflag.config import WriteupConfig
+from hawflag.llm import LLMResult
+from hawflag.models import Status
+from hawflag.server import TOKEN_HEADER, create_app
 from tests.test_round4 import _swarm, _triaged
 
 
@@ -72,7 +72,7 @@ async def test_prompt_contains_the_solve_log_and_asks_for_the_language(bb, lang)
 
 
 def test_long_logs_keep_the_start_and_the_end():
-    from ctfswarm.models import Event
+    from hawflag.models import Event
     evs = [Event(i, 1, "a", "tool_result", f"step-{i} " + "x" * 2000, 0) for i in range(60)]
     text = writeup._format_events(evs)
     assert len(text) <= writeup.MAX_LOG_CHARS + 200
@@ -207,7 +207,7 @@ def _app_client(data_dir):
 
 
 def test_api_generate_view_edit_download_export(data_dir, monkeypatch):
-    import ctfswarm.server as server_mod
+    import hawflag.server as server_mod
     writer = FakeWriter("# 题解\n\n解法：开三次方。")
     monkeypatch.setattr(server_mod, "PooledLLMClient", lambda clients: writer)
     app, c = _app_client(data_dir)

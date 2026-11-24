@@ -85,7 +85,7 @@
 <script>
 "use strict";
 const meta = (n) => (document.querySelector(`meta[name="${n}"]`) || {}).content || "";
-const TOKEN = meta("ctfswarm-token"), T = (s) => (window.I18N ? window.I18N.t(s) : s);
+const TOKEN = meta("hawflag-token"), T = (s) => (window.I18N ? window.I18N.t(s) : s);
 const $ = (id) => document.getElementById(id);
 // 登录 / 初始化成功后进控制台。地址栏通常带着 #/页面（退出、会话过期都是原地刷新回到这页）：
 // 把 location.href 设成只差 # 部分的同一个地址，浏览器只当成页内跳转、不会重新加载，人就卡在登录页上。
@@ -95,10 +95,10 @@ function enter() {
   else location.href = "/" + location.hash;
 }
 // 还没有任何账号：显示"设置管理员密码"（初始化），否则显示登录
-if (meta("ctfswarm-mode") === "setup") {
+if (meta("hawflag-mode") === "setup") {
   $("loginForm").hidden = true; $("setupForm").hidden = false;
   document.title = T("初始化 · HawFlag");
-  const needCode = meta("ctfswarm-setup-code") === "1";
+  const needCode = meta("hawflag-setup-code") === "1";
   $("codeRow").hidden = !needCode; $("sc").required = needCode;
   // 控制台打印的链接带着 #setup-code=XXXX-XXXX：自动填好，然后从地址栏里抹掉（不留在历史记录里）
   const fromLink = /(?:^#|&)setup-code=([0-9A-Fa-f-]{8,9})/.exec(location.hash);
@@ -120,7 +120,7 @@ if (meta("ctfswarm-mode") === "setup") {
     go.disabled = true;
     try {
       const r = await fetch("/api/auth/setup", {method: "POST",
-        headers: {"Content-Type": "application/json", "X-CTFSwarm-Token": TOKEN},
+        headers: {"Content-Type": "application/json", "X-HawFlag-Token": TOKEN},
         body: JSON.stringify({username: $("su").value.trim(), password: $("sp").value, code: $("sc").value})});
       const d = await r.json();
       if (d.ok || r.status === 409) { enter(); return; }   // 409：别人刚初始化完，去登录
@@ -136,7 +136,7 @@ document.getElementById("loginForm").addEventListener("submit", async (ev) => {
   err.textContent = ""; go.disabled = true;
   try {
     const r = await fetch("/api/auth/login", {method: "POST",
-      headers: {"Content-Type": "application/json", "X-CTFSwarm-Token": TOKEN},
+      headers: {"Content-Type": "application/json", "X-HawFlag-Token": TOKEN},
       body: JSON.stringify({username: document.getElementById("u").value, password: document.getElementById("p").value})});
     const d = await r.json();
     if (d.ok) { enter(); return; }

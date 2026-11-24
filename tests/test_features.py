@@ -14,24 +14,24 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from ctfswarm.paths import BUILTIN_SKILLS_DIR
+from hawflag.paths import BUILTIN_SKILLS_DIR
 from fastapi.testclient import TestClient
 
-import ctfswarm.engine as engine_mod
-import ctfswarm.platforms.sync as sync_mod
-from ctfswarm import notify, sysenv
-from ctfswarm.agents.base import AgentResult, run_agent_loop
-from ctfswarm.agents.solver import summarize_attempt
-from ctfswarm.config import Config, LLMEndpoint, Models, RuntimeConfig, SwarmConfig
-from ctfswarm.engine import Swarm
-from ctfswarm.llm import LLMClient, LLMResult, PooledLLMClient, strip_images
-from ctfswarm.models import Status
-from ctfswarm.platforms.base import PlatformChallenge, parse_hints
-from ctfswarm.server import TOKEN_HEADER, create_app
-from ctfswarm.tools.core import build_core_tools
-from ctfswarm.tools.media import build_media_tools
-from ctfswarm.tools.registry import ToolContext, ToolRegistry
-from ctfswarm.tools.sessions import build_session_tools, close_all_sessions
+import hawflag.engine as engine_mod
+import hawflag.platforms.sync as sync_mod
+from hawflag import notify, sysenv
+from hawflag.agents.base import AgentResult, run_agent_loop
+from hawflag.agents.solver import summarize_attempt
+from hawflag.config import Config, LLMEndpoint, Models, RuntimeConfig, SwarmConfig
+from hawflag.engine import Swarm
+from hawflag.llm import LLMClient, LLMResult, PooledLLMClient, strip_images
+from hawflag.models import Status
+from hawflag.platforms.base import PlatformChallenge, parse_hints
+from hawflag.server import TOKEN_HEADER, create_app
+from hawflag.tools.core import build_core_tools
+from hawflag.tools.media import build_media_tools
+from hawflag.tools.registry import ToolContext, ToolRegistry
+from hawflag.tools.sessions import build_session_tools, close_all_sessions
 
 PNG_1PX = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")

@@ -9,7 +9,7 @@ import asyncio
 import json
 import logging
 
-log = logging.getLogger("ctfswarm.planner")
+log = logging.getLogger("hawflag.planner")
 
 PLAN_TIMEOUT = 40          # 秒：规划调用的总时限（含故障转移）
 MAX_DIRECTION = 300        # 方向文字上限（字符）

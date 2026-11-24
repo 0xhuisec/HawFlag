@@ -120,7 +120,7 @@ async def _pump(proc, cap: "OutputCapture") -> None:
             await reader
         except (asyncio.CancelledError, Exception):  # noqa: BLE001
             pass
-        proc._ctfswarm_drain = asyncio.ensure_future(read_all(None))     # 留个引用，整组进程结束（EOF）时自己收尾
+        proc._hawflag_drain = asyncio.ensure_future(read_all(None))     # 留个引用，整组进程结束（EOF）时自己收尾
 
 
 def _decode_part(data: bytes) -> str:

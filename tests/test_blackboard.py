@@ -1,4 +1,4 @@
-from ctfswarm.models import Status
+from hawflag.models import Status
 
 
 async def test_atomic_claim(bb):

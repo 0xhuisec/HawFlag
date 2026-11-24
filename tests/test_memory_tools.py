@@ -10,14 +10,14 @@ import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from ctfswarm.agents.base import hint_label, run_agent_loop
-from ctfswarm.config import Config, LLMEndpoint, RuntimeConfig, SwarmConfig
-from ctfswarm.llm import LLMResult
-from ctfswarm.models import FINDING_KINDS
-from ctfswarm.paths import BUILTIN_SKILLS_DIR
-from ctfswarm.tools import category as cat
-from ctfswarm.tools.core import build_core_tools, format_findings
-from ctfswarm.tools.registry import ToolContext, ToolRegistry
+from hawflag.agents.base import hint_label, run_agent_loop
+from hawflag.config import Config, LLMEndpoint, RuntimeConfig, SwarmConfig
+from hawflag.llm import LLMResult
+from hawflag.models import FINDING_KINDS
+from hawflag.paths import BUILTIN_SKILLS_DIR
+from hawflag.tools import category as cat
+from hawflag.tools.core import build_core_tools, format_findings
+from hawflag.tools.registry import ToolContext, ToolRegistry
 
 
 def _cfg(tmp):
@@ -311,7 +311,7 @@ async def test_stego_png_trailer(bb):
 # ============ solver 开场：分工 / 队友 / findings ============
 
 async def test_solver_opening_direction_and_teammates(bb, monkeypatch):
-    from ctfswarm.agents import solver as solvermod
+    from hawflag.agents import solver as solvermod
     tmp = tempfile.mkdtemp()
     cid = await bb.add_challenge("c1", category="pwn")
     ch = await bb.get_challenge(cid)
@@ -325,7 +325,7 @@ async def test_solver_opening_direction_and_teammates(bb, monkeypatch):
 
     async def fake_loop(**kwargs):
         captured["user"] = kwargs["user_prompt"]
-        from ctfswarm.agents.base import AgentResult
+        from hawflag.agents.base import AgentResult
         return AgentResult("idle", 0, "", [])
 
     monkeypatch.setattr(solvermod, "run_agent_loop", fake_loop)
@@ -333,9 +333,9 @@ async def test_solver_opening_direction_and_teammates(bb, monkeypatch):
     class FC:
         vision = False
         main_model = "claude"
-    from ctfswarm.config import Config, LLMEndpoint, RuntimeConfig, SwarmConfig
-    from ctfswarm.paths import BUILTIN_SKILLS_DIR
-    from ctfswarm.skills.loader import SkillLoader
+    from hawflag.config import Config, LLMEndpoint, RuntimeConfig, SwarmConfig
+    from hawflag.paths import BUILTIN_SKILLS_DIR
+    from hawflag.skills.loader import SkillLoader
     cfg = Config(solver=LLMEndpoint("x", "k", "m"), triage=LLMEndpoint("x", "k", "m"),
                  swarm=SwarmConfig(max_steps=3),
                  runtime=RuntimeConfig(workdir=tmp, db_path=os.path.join(tmp, "db"), skill_dir=BUILTIN_SKILLS_DIR))

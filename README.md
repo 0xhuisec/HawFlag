@@ -161,7 +161,7 @@ hawflag serve               # 默认 http://127.0.0.1:8899，数据目录 ./hawf
 
 **接收回复**（渠道里勾选「接收回复」）：
 - **Telegram**：后台自动收消息（在内网 / NAT 后也能用），只接受配置的 chat_id 那个聊天。**直接回复某道题的推送消息 = 给那道题的 agent 发提示**；另支持 `/hint <题号或题名> <内容>`、`/status`、`/approve <审批号>`、`/deny <审批号>`。
-- **其它 IM / 自建机器人**：`POST /api/inbound/<渠道名>`，正文 `{"text": "/hint 3 看看 cookie"}` 或 `{"challenge": 3, "text": "..."}`，请求头 `X-CTFSwarm-Signature: sha256=<用渠道的签名密钥对正文做 HMAC-SHA256>`。
+- **其它 IM / 自建机器人**：`POST /api/inbound/<渠道名>`，正文 `{"text": "/hint 3 看看 cookie"}` 或 `{"challenge": 3, "text": "..."}`，请求头 `X-HawFlag-Signature: sha256=<用渠道的签名密钥对正文做 HMAC-SHA256>`。
 
 ## 模型战绩
 
@@ -238,12 +238,12 @@ hawflag workspaces                       # 列出比赛；其它命令可加 --w
 
 - **flag 以平台为准**：`submit_flag` 实时打到对应平台，`correct`/`already_solved` 才算解出；判错的会告诉 agent 继续分析，且**不会重复提交同一个错误 flag**；同一平台两次提交默认至少间隔 6 秒（连接里可改）。
 - **附件下载**：边下载边写盘，单个文件默认上限 512MB（可改），同名附件自动加序号，文件名在三个系统上都合法。Cookie / Token 只发给平台自己的地址：附件放在别的站点（对象存储、出题人网盘）或被重定向过去时不会带上。
-- 新增平台只需在 `ctfswarm/platforms/` 加一个适配器（实现 `list_challenges`/`get_challenge`/`submit`）并在工厂注册。
+- 新增平台只需在 `hawflag/platforms/` 加一个适配器（实现 `list_challenges`/`get_challenge`/`submit`）并在工厂注册。
 
 ## 目录结构
 
 ```
-ctfswarm/
+hawflag/
   config.py        # 配置数据类
   webconfig.py     # 页面配置 <-> 运行配置（落库 / 脱敏 / 钥匙串）
   llm.py           # OpenAI 兼容异步客户端（重试、推理模型参数、并发上限、计量）

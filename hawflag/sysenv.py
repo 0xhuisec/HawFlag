@@ -269,12 +269,12 @@ def attach_job(proc: "asyncio.subprocess.Process") -> bool:
     if not _k32.AssignProcessToJobObject(job, int(handle)):
         _k32.CloseHandle(job)
         return False
-    proc._ctfswarm_job = job
+    proc._hawflag_job = job
     return True
 
 
 def _job(proc):
-    return getattr(proc, "_ctfswarm_job", None)
+    return getattr(proc, "_hawflag_job", None)
 
 
 def _job_active(job) -> int:
@@ -287,7 +287,7 @@ def release_job(proc: "asyncio.subprocess.Process") -> None:
     """关闭 Job 句柄（里面还有进程的话会一并结束）。不再跟踪这个命令时调用。"""
     job = _job(proc)
     if job:
-        proc._ctfswarm_job = None
+        proc._hawflag_job = None
         _k32.CloseHandle(job)
 
 

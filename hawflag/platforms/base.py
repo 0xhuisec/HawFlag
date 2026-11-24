@@ -14,7 +14,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Optional
 
-log = logging.getLogger("ctfswarm.platforms")
+log = logging.getLogger("hawflag.platforms")
 
 
 @dataclass

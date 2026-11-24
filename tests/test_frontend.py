@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 
 import pytest
 
-from ctfswarm.paths import WEB_DIR
+from hawflag.paths import WEB_DIR
 
 NODE = shutil.which("node")
 need_node = pytest.mark.skipif(not NODE, reason="需要 node")
@@ -18,7 +18,7 @@ CJK = re.compile(r"[一-鿿]")
 # 不需要翻译的：语言切换按钮本身（各语言用自己的名字）、英文界面里故意保留中文的"切换到中文"、
 # 以及整句由正则翻译、但抽取时被 HTML 标签 / 模板变量切开的片段
 ALLOW_UNTRANSLATED = {"中", "中文", "日", "日本語", "切换到中文", ")}。agent 会被提醒不要照做。", "/hint 题号 内容",
-                      "请求头 X-CTFSwarm-Signature: sha256="}
+                      "请求头 X-HawFlag-Signature: sha256="}
 
 
 def _read(name):

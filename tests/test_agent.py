@@ -1,12 +1,12 @@
 import os
 import tempfile
 
-from ctfswarm.agents.base import run_agent_loop, _trim_history
-from ctfswarm.config import Config, LLMEndpoint, RuntimeConfig, SwarmConfig
-from ctfswarm.llm import LLMResult
-from ctfswarm.tools.core import build_core_tools
-from ctfswarm.tools.registry import ToolContext, ToolRegistry
-from ctfswarm.paths import BUILTIN_SKILLS_DIR
+from hawflag.agents.base import run_agent_loop, _trim_history
+from hawflag.config import Config, LLMEndpoint, RuntimeConfig, SwarmConfig
+from hawflag.llm import LLMResult
+from hawflag.tools.core import build_core_tools
+from hawflag.tools.registry import ToolContext, ToolRegistry
+from hawflag.paths import BUILTIN_SKILLS_DIR
 
 
 class FakeClient:

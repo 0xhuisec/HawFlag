@@ -29,21 +29,21 @@ vision = ["Pillow>=9.0"]   # view_image 自动把 BMP/TIFF 等转成 PNG
 keyring = ["keyring>=24"]  # 密钥存进系统钥匙串
 
 [project.scripts]
-hawflag = "ctfswarm.cli:main"
-ctf-swarm = "ctfswarm.cli:main"     # 改名前的命令，保留兼容
+hawflag = "hawflag.cli:main"
+ctf-swarm = "hawflag.cli:main"     # 改名前的命令，保留兼容
 
 [tool.setuptools]
 packages = [
-    "ctfswarm",
-    "ctfswarm.agents",
-    "ctfswarm.tools",
-    "ctfswarm.skills",
-    "ctfswarm.platforms",
+    "hawflag",
+    "hawflag.agents",
+    "hawflag.tools",
+    "hawflag.skills",
+    "hawflag.platforms",
 ]
 
 [tool.setuptools.package-data]
 # 前端页面与内置题型指南随包安装：非 editable 安装（pip install .）后 serve 也能找到
-ctfswarm = ["web/*", "skills/builtin/*/SKILL.md"]
+hawflag = ["web/*", "skills/builtin/*/SKILL.md"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

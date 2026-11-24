@@ -1,6 +1,6 @@
 """外部 agent 的工具桥接：每次尝试一个，只在 127.0.0.1 上监听随机端口，凭随机 Bearer 令牌访问。
 
-外部 agent（Claude Code / Codex CLI）通过 MCP 服务 `ctfswarm.agent_mcp` 调到这里，这里用本次尝试的
+外部 agent（Claude Code / Codex CLI）通过 MCP 服务 `hawflag.agent_mcp` 调到这里，这里用本次尝试的
 ToolContext 执行 ToolRegistry 里的工具，行为和内置 solver 一致（submit_flag 解出 / give_up 结束都会置 ctx.done）。
 只开放黑板 / flag / 记忆类工具和本题型专用工具；run_shell / read_file / write_file 不开放（CLI 自己有）。
 
@@ -19,7 +19,7 @@ import secrets
 from ..tools.registry import ToolContext, ToolRegistry
 from .base import hint_label
 
-log = logging.getLogger("ctfswarm.bridge")
+log = logging.getLogger("hawflag.bridge")
 
 # 开放给外部 agent 的通用工具（另加 get_hints 和本题型的专用工具）
 BRIDGE_TOOLS = ("submit_flag", "remember", "recall", "record_fact", "search_facts", "search_traces",

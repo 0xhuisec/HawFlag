@@ -1,8 +1,8 @@
 """给外部 agent（Claude Code / Codex CLI）用的 MCP stdio 服务：把 HawFlag 的工具（submit_flag、remember …）
 转发到引擎为这次尝试起的桥接服务。
 
-    python -m ctfswarm.agent_mcp --url http://127.0.0.1:<port> --token-file <文件>
-    python -m ctfswarm.agent_mcp --url http://127.0.0.1:<port> --token <随机串>
+    python -m hawflag.agent_mcp --url http://127.0.0.1:<port> --token-file <文件>
+    python -m hawflag.agent_mcp --url http://127.0.0.1:<port> --token <随机串>
     python3 agent_mcp.py --spool /work/.hawflag-agent/spool --token-file …   （沙箱容器里：走共享目录，不走网络）
 
 只用标准库、不 import 本包的其它模块：沙箱模式下这个文件会被单独拷进容器里运行。
@@ -172,7 +172,7 @@ def _read_token(args) -> str:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="ctfswarm.agent_mcp", description="HawFlag MCP 工具服务（给外部 agent 用）")
+    ap = argparse.ArgumentParser(prog="hawflag.agent_mcp", description="HawFlag MCP 工具服务（给外部 agent 用）")
     ap.add_argument("--url", default="", help="桥接服务地址（http://127.0.0.1:<端口>）")
     ap.add_argument("--spool", default="", help="改用共享目录交换请求（沙箱容器里）")
     ap.add_argument("--token", default="", help="桥接令牌（建议用 --token-file，避免出现在进程列表里）")

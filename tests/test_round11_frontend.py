@@ -9,7 +9,7 @@ import subprocess
 
 import pytest
 
-from ctfswarm.paths import WEB_DIR
+from hawflag.paths import WEB_DIR
 
 NODE = shutil.which("node")
 need_node = pytest.mark.skipif(not NODE, reason="需要 node")

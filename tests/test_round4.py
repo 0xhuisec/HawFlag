@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-from ctfswarm.paths import BUILTIN_SKILLS_DIR, WEB_DIR
-from ctfswarm.skills.loader import SkillLoader, valid_category
+from hawflag.paths import BUILTIN_SKILLS_DIR, WEB_DIR
+from hawflag.skills.loader import SkillLoader, valid_category
 
 
 # ================= 1. 打包结构 / 题型指南查找 =================
@@ -39,7 +39,7 @@ def test_skill_loader_override_order_and_reload():
 
 # ================= 2. 黑板后台线程 / 活动记录保留 =================
 async def test_blackboard_runs_sql_off_the_event_loop(bb, monkeypatch):
-    from ctfswarm.blackboard import Blackboard, _offload
+    from hawflag.blackboard import Blackboard, _offload
     seen = []
     orig = Blackboard.add_event.sync
 
@@ -68,8 +68,8 @@ async def test_prune_events_by_rows_and_age(bb):
 # ================= 3. 多比赛工作区 =================
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ctfswarm.server import TOKEN_HEADER, create_app  # noqa: E402
-from ctfswarm.workspaces import Workspaces  # noqa: E402
+from hawflag.server import TOKEN_HEADER, create_app  # noqa: E402
+from hawflag.workspaces import Workspaces  # noqa: E402
 
 
 def _client(data_dir, **kw):
@@ -143,11 +143,11 @@ async def test_model_stats_since_filter(bb):
 # ================= 4. 多人账号 / 权限 / 操作记录 =================
 import re  # noqa: E402
 
-from ctfswarm.auth import ControlStore, required_role  # noqa: E402
+from hawflag.auth import ControlStore, required_role  # noqa: E402
 
 
 def _page_token(c) -> str:
-    m = re.search(r'name="ctfswarm-token" content="([^"]+)"', c.get("/").text)
+    m = re.search(r'name="hawflag-token" content="([^"]+)"', c.get("/").text)
     return m.group(1) if m else ""
 
 
@@ -258,13 +258,13 @@ async def test_control_store_hashes_session_tokens(data_dir):
 # ================= 5. 裁剪 / 重复检测 / 中断续打 =================
 import json  # noqa: E402
 
-from ctfswarm.agents.base import (HistoryBudget, _trim_history, repair_history,  # noqa: E402
+from hawflag.agents.base import (HistoryBudget, _trim_history, repair_history,  # noqa: E402
                                   run_agent_loop)
-from ctfswarm.config import Config, LLMEndpoint, RuntimeConfig, SwarmConfig  # noqa: E402
-from ctfswarm.llm import LLMResult  # noqa: E402
-from ctfswarm.tools.core import build_core_tools  # noqa: E402
-from ctfswarm.tools.registry import ToolContext, ToolRegistry  # noqa: E402
-from ctfswarm.tools.sessions import build_session_tools  # noqa: E402
+from hawflag.config import Config, LLMEndpoint, RuntimeConfig, SwarmConfig  # noqa: E402
+from hawflag.llm import LLMResult  # noqa: E402
+from hawflag.tools.core import build_core_tools  # noqa: E402
+from hawflag.tools.registry import ToolContext, ToolRegistry  # noqa: E402
+from hawflag.tools.sessions import build_session_tools  # noqa: E402
 
 
 def _cfg(**swarm):
@@ -350,8 +350,8 @@ async def test_interactive_session_calls_are_not_flagged_as_loops(bb):
 
 
 async def test_interrupted_attempt_resumes_from_checkpoint(bb):
-    from ctfswarm.agents.solver import solve_challenge
-    from ctfswarm.skills.loader import SkillLoader
+    from hawflag.agents.solver import solve_challenge
+    from hawflag.skills.loader import SkillLoader
     cfg = _cfg()
     cid = await bb.add_challenge("c", category="web")
     ch = await bb.get_challenge(cid)
@@ -398,14 +398,14 @@ async def test_aborted_or_reset_attempts_do_not_resume(bb):
 
 
 # ================= 6. 预算 / 比赛时间 / 并发 / 增援 / 分值 =================
-import ctfswarm.engine as engine_mod  # noqa: E402
+import hawflag.engine as engine_mod  # noqa: E402
 from types import SimpleNamespace  # noqa: E402
 
-from ctfswarm.agents.base import AgentResult  # noqa: E402
-from ctfswarm.config import Models  # noqa: E402
-from ctfswarm.engine import Swarm, schedule_score  # noqa: E402
-from ctfswarm.llm import LLMClient, PooledLLMClient  # noqa: E402
-from ctfswarm.models import Challenge, Status  # noqa: E402
+from hawflag.agents.base import AgentResult  # noqa: E402
+from hawflag.config import Models  # noqa: E402
+from hawflag.engine import Swarm, schedule_score  # noqa: E402
+from hawflag.llm import LLMClient, PooledLLMClient  # noqa: E402
+from hawflag.models import Challenge, Status  # noqa: E402
 
 
 async def _triaged(cs, client, bb_, difficulty="easy"):
@@ -534,8 +534,8 @@ async def test_endpoint_concurrency_limit_and_pool_spillover():
 
 
 async def test_sync_updates_points_and_solves(bb, monkeypatch):
-    import ctfswarm.platforms.sync as sync_mod
-    from ctfswarm.platforms.base import PlatformChallenge
+    import hawflag.platforms.sync as sync_mod
+    from hawflag.platforms.base import PlatformChallenge
     state = {"value": 500, "solves": 0}
 
     class P:
@@ -560,8 +560,8 @@ async def test_sync_updates_points_and_solves(bb, monkeypatch):
 
 
 # ================= 7. 按战绩选模型 / worker 面板 / 同步节流 =================
-from ctfswarm.config import ModelProfile, Routing  # noqa: E402
-from ctfswarm.recommend import recommend  # noqa: E402
+from hawflag.config import ModelProfile, Routing  # noqa: E402
+from hawflag.recommend import recommend  # noqa: E402
 
 
 def _profiles():
@@ -647,8 +647,8 @@ async def test_worker_snapshot_shows_current_action(bb, monkeypatch):
 
 
 async def test_sync_detail_requests_are_throttled(bb, monkeypatch):
-    import ctfswarm.platforms.sync as sync_mod
-    from ctfswarm.platforms.base import PlatformChallenge
+    import hawflag.platforms.sync as sync_mod
+    from hawflag.platforms.base import PlatformChallenge
     calls = []
 
     class P:
@@ -710,10 +710,10 @@ import struct  # noqa: E402
 import tarfile  # noqa: E402
 import zipfile  # noqa: E402
 
-from ctfswarm import attachments  # noqa: E402
-from ctfswarm.config import SecurityConfig  # noqa: E402
-from ctfswarm.guard import DEFAULT_RULES, match_rule  # noqa: E402
-from ctfswarm.injection import detect  # noqa: E402
+from hawflag import attachments  # noqa: E402
+from hawflag.config import SecurityConfig  # noqa: E402
+from hawflag.guard import DEFAULT_RULES, match_rule  # noqa: E402
+from hawflag.injection import detect  # noqa: E402
 
 POSIX = os.name != "nt"
 
@@ -782,8 +782,8 @@ def test_safe_extract_blocks_traversal_links_and_bombs(tmp_path):
 
 
 async def test_auto_extract_and_opening_overview(bb, tmp_path):
-    from ctfswarm.agents.solver import solve_challenge
-    from ctfswarm.skills.loader import SkillLoader
+    from hawflag.agents.solver import solve_challenge
+    from hawflag.skills.loader import SkillLoader
     files = tmp_path / "files"
     files.mkdir()
     with zipfile.ZipFile(files / "chall.zip", "w") as zf:
@@ -849,7 +849,7 @@ async def test_dangerous_command_waits_for_approval(bb):
 
     ctx.config.security = SecurityConfig(approval="off")
     assert "crontab-off" in await _reg().call("run_shell", ctx, {"command": "echo crontab-off"})
-    from ctfswarm.guard import require_approval
+    from hawflag.guard import require_approval
     ctx.config.security = SecurityConfig(approval="local")
     ctx.sandbox = object()                                       # 沙箱里跑：local 模式不用审批
     assert await require_approval(ctx, "echo crontab-box") is None
@@ -906,9 +906,9 @@ def test_approval_api_and_challenge_detail_extras(data_dir, tmp_path):
 import shutil  # noqa: E402
 import subprocess  # noqa: E402
 
-from ctfswarm import secrets_store  # noqa: E402
-from ctfswarm.config import SandboxConfig  # noqa: E402
-from ctfswarm.sandbox import (DockerSandbox, SandboxError, firewall_script, map_container_path,  # noqa: E402
+from hawflag import secrets_store  # noqa: E402
+from hawflag.config import SandboxConfig  # noqa: E402
+from hawflag.sandbox import (DockerSandbox, SandboxError, firewall_script, map_container_path,  # noqa: E402
                               parse_targets)
 
 
@@ -943,7 +943,7 @@ def test_keyring_backend_and_migration(data_dir, monkeypatch):
     assert "sk-PLAIN-1" not in s["model_profiles"] and "keyring:" in s["model_profiles"]
     assert "SECRET-URL" not in s["notify_channels"]
     assert "sk-PLAIN-1" in kr.d.values()
-    models = asyncio.run(__import__("ctfswarm.webconfig", fromlist=["x"]).build_models(bb_))
+    models = asyncio.run(__import__("hawflag.webconfig", fromlist=["x"]).build_models(bb_))
     assert models.profiles[0].endpoint.api_key == "sk-PLAIN-1"                          # 用的时候解析
     assert c.get("/api/models").json()["profiles"][0]["api_key_set"]
     c.post("/api/models", json={"profiles": [{"id": "m2", "base_url": "https://a/v1", "model": "y",
@@ -1042,7 +1042,7 @@ async def test_docker_sandbox_end_to_end(bb, tmp_path, monkeypatch):
         assert "会话 s1 已建立" in out
         assert "echo:hi" in await reg.call("session_send", ctx, {"id": "s1", "data": "hi", "until": "echo:hi",
                                                                    "wait": 10})
-        from ctfswarm.tools.sessions import close_all_sessions
+        from hawflag.tools.sessions import close_all_sessions
         await close_all_sessions(ctx)
     finally:
         await sb.close()
@@ -1082,7 +1082,7 @@ async def test_engine_halts_when_sandbox_unavailable(bb, monkeypatch):
 import hashlib as _hashlib  # noqa: E402
 import hmac as _hmac  # noqa: E402
 
-from ctfswarm.inbound import InboundHandler, TelegramPoller  # noqa: E402
+from hawflag.inbound import InboundHandler, TelegramPoller  # noqa: E402
 from tests.test_features import _Capture, capture  # noqa: E402,F401  (复用推送测试的捕获服务器)
 
 
@@ -1155,7 +1155,7 @@ async def test_inbound_commands(bb):
 
 
 async def test_telegram_poller_only_accepts_configured_chat(bb, data_dir):
-    from ctfswarm.auth import ControlStore
+    from hawflag.auth import ControlStore
     cid = await bb.add_challenge("pwn-1", category="pwn")
     await bb.record_notify_msg("tg1", 77, cid)
     sent = []
@@ -1187,7 +1187,7 @@ def test_inbound_webhook_requires_signature(data_dir):
 
 
 async def test_telegram_notify_returns_message_id(capture, bb):
-    from ctfswarm.notify import Notifier, send_one_ex
+    from hawflag.notify import Notifier, send_one_ex
     _Capture.reply = b'{"ok": true, "result": {"message_id": 4242}}'
     try:
         ch = {"id": "tg", "type": "telegram", "bot_token": "T", "chat_id": "1", "url": capture, "inbound": True}
@@ -1206,7 +1206,7 @@ def test_metrics_endpoint_and_token(data_dir):
     app, c = _client(data_dir)
     c.post("/api/challenges", json={"name": "x"})
     text = c.get("/metrics").text
-    assert 'ctfswarm_challenges{status="pending"} 1' in text and "ctfswarm_cost_usd" in text
+    assert 'hawflag_challenges{status="pending"} 1' in text and "hawflag_cost_usd" in text
     tok = c.post("/api/security/metrics", json={"action": "regenerate"}).json()["token"]
     c.post("/api/users", json={"username": "boss", "password": "admin-pass-1", "role": "admin"})
     anon = TestClient(app, base_url="http://127.0.0.1:8899")
@@ -1233,7 +1233,7 @@ def test_export_csv_and_json(data_dir):
 
 
 # ================= 11. 命令行与网页共用配置 =================
-from ctfswarm import cli  # noqa: E402
+from hawflag import cli  # noqa: E402
 
 
 def test_cli_data_mode_shares_with_web(data_dir, capsys, mock_ctf):

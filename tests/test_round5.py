@@ -14,12 +14,12 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-import ctfswarm.engine as engine_mod
-from ctfswarm import attachments
-from ctfswarm.config import LLMEndpoint, SandboxConfig
-from ctfswarm.llm import LLMClient, LLMResult, LLMUnavailableError, PooledLLMClient
-from ctfswarm.platforms.base import Platform, PlatformChallenge
-from ctfswarm.server import TOKEN_HEADER, _hostname, create_app
+import hawflag.engine as engine_mod
+from hawflag import attachments
+from hawflag.config import LLMEndpoint, SandboxConfig
+from hawflag.llm import LLMClient, LLMResult, LLMUnavailableError, PooledLLMClient
+from hawflag.platforms.base import Platform, PlatformChallenge
+from hawflag.server import TOKEN_HEADER, _hostname, create_app
 from tests.test_round4 import Scripted, _call, _cfg, _ctx, _reg, _swarm, _triaged
 
 BASE = "http://127.0.0.1:8899"
@@ -110,8 +110,8 @@ def test_platform_credentials_never_leave_the_platform_host(tmp_path):
 
 # ================= 3. 交互会话编号不复用 =================
 async def test_session_ids_are_never_reused(bb):
-    from ctfswarm.tools.sessions import _session_close, _session_start, close_all_sessions
-    from ctfswarm.sysenv import detect_shell
+    from hawflag.tools.sessions import _session_close, _session_start, close_all_sessions
+    from hawflag.sysenv import detect_shell
     ctx = await _ctx(bb)
     kind = detect_shell(getattr(ctx.config.runtime, "shell", "auto")).kind
     exe = sys.executable.replace("\\", "/")
@@ -131,7 +131,7 @@ async def test_session_ids_are_never_reused(bb):
 
 # ================= 4. 三角测量不改写已被领走 / 暂停 / 解出的题 =================
 async def test_triage_does_not_overwrite_a_claimed_challenge(bb):
-    from ctfswarm.agents.coordinator import triage_all
+    from hawflag.agents.coordinator import triage_all
     cid = await bb.add_challenge("c")
 
     class Slow:
@@ -147,8 +147,8 @@ async def test_triage_does_not_overwrite_a_claimed_challenge(bb):
 
 # ================= 5. 暂停期间发的提示，续打后能收到 =================
 async def test_hint_sent_while_paused_reaches_the_resumed_session(bb):
-    from ctfswarm.agents.solver import solve_challenge
-    from ctfswarm.skills.loader import SkillLoader
+    from hawflag.agents.solver import solve_challenge
+    from hawflag.skills.loader import SkillLoader
     cfg = _cfg()
     cid = await bb.add_challenge("c", category="web")
     await bb.add_hint(cid, "旧提示 AAA", "human")
@@ -175,7 +175,7 @@ async def test_hint_sent_while_paused_reaches_the_resumed_session(bb):
 
 # ================= 6. 并发导入不重复建题 =================
 async def test_concurrent_imports_do_not_create_duplicates(bb, tmp_path):
-    from ctfswarm.platforms.sync import import_challenges
+    from hawflag.platforms.sync import import_challenges
 
     class Slow:
         def list_challenges(self):
@@ -218,7 +218,7 @@ def _image_ready(image):
 
 @pytest.mark.skipif(not _image_ready("hawflag:latest"), reason="需要 Docker 和本地构建的 hawflag:latest 镜像")
 async def test_target_network_holds_even_for_root(tmp_path):
-    from ctfswarm.sandbox import DockerSandbox
+    from hawflag.sandbox import DockerSandbox
     cfg = SandboxConfig(mode="docker", image="hawflag:latest", network="target")     # 执行用户留空 = 镜像默认 root
     name = f"ctfswarm-test-r5-{os.getpid()}-{int(time.time())}"
     sb = DockerSandbox(cfg, name, str(tmp_path), targets=[("127.0.0.1", 9)], ws_key="test")

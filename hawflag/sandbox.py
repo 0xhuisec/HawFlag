@@ -20,10 +20,10 @@ import uuid
 from typing import Optional
 from urllib.parse import urlsplit
 
-log = logging.getLogger("ctfswarm.sandbox")
+log = logging.getLogger("hawflag.sandbox")
 
 NETWORK_MODES = ("none", "full", "target")
-LABEL = "ctfswarm"
+LABEL = "hawflag"
 
 # 包一层：记下进程组号（超时/中断时按组杀），有 bash 用 bash，否则 sh
 # setsid -w：在新进程组里跑并等它结束、带回真实退出码（不加 -w 时 setsid 可能先 fork 后立刻以 0 退出）

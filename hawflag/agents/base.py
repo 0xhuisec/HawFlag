@@ -18,7 +18,7 @@ from ..llm import ContextLengthError, LLMClient, strip_images
 from ..tools.core import clip_middle, prune_processes
 from ..tools.registry import ToolContext, ToolRegistry
 
-log = logging.getLogger("ctfswarm.agent")
+log = logging.getLogger("hawflag.agent")
 
 
 # 提示来源 → 展示标签（人工 / 平台 / 审查角色 / 规划角色）。solver 开场列表也用它。

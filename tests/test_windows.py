@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from ctfswarm import sysenv
+from hawflag import sysenv
 from tests.test_round4 import _ctx
 
 win_only = pytest.mark.skipif(not sysenv.IS_WINDOWS, reason="只在 Windows 上测")
@@ -72,7 +72,7 @@ async def test_job_tracks_and_kills_processes_left_by_an_exited_parent():
 
 @win_only
 async def test_run_shell_cleanup_ends_detached_background_programs(bb):
-    from ctfswarm.tools.core import _run_shell, cleanup_processes
+    from hawflag.tools.core import _run_shell, cleanup_processes
     ctx = await _ctx(bb)
     marker = f"csjobB{os.getpid()}"
     out = await _run_shell(ctx, {"command": _py_cmd(sysenv.detect_shell("auto"), _DETACHED.format(m=marker))})
@@ -86,7 +86,7 @@ async def test_run_shell_cleanup_ends_detached_background_programs(bb):
 
 @win_only
 async def test_timeout_kills_the_whole_tree(bb):
-    from ctfswarm.tools.core import _run_shell
+    from hawflag.tools.core import _run_shell
     ctx = await _ctx(bb)
     marker = f"csjobC{os.getpid()}"
     code = ("import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', "
@@ -110,7 +110,7 @@ def test_detect_shell_and_env_text():
 @pytest.mark.skipif(not (shutil.which("powershell") or shutil.which("pwsh")), reason="没有 PowerShell")
 async def test_powershell_runs_a_quoted_program_path(bb):
     """模型常按 cmd/bash 的习惯写 "C:/x/python.exe" 参数——PowerShell 里这是语法错误，现在自动补 &。"""
-    from ctfswarm.tools.core import _run_shell
+    from hawflag.tools.core import _run_shell
     ctx = await _ctx(bb)
     ctx.shell = sysenv.ShellSpec("powershell", shutil.which("powershell") or shutil.which("pwsh"))
     py = sys.executable.replace("\\", "/")
@@ -125,7 +125,7 @@ async def test_powershell_runs_a_quoted_program_path(bb):
 @win_only
 async def test_cmd_keeps_quotes_in_commands(bb):
     """cmd.exe：带引号的命令以前会被 Python 转义成 \\"，cmd 不认，整条命令被拆坏。"""
-    from ctfswarm.tools.core import _run_shell
+    from hawflag.tools.core import _run_shell
     ctx = await _ctx(bb)
     ctx.shell = sysenv.ShellSpec("cmd", os.environ.get("COMSPEC", "cmd.exe"))
     out = await _run_shell(ctx, {"command": f'"{sys.executable}" -c "print(6*7)"'})

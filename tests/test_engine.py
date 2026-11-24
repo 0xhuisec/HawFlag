@@ -3,12 +3,12 @@ import asyncio
 import os
 import tempfile
 
-import ctfswarm.engine as engine_mod
-from ctfswarm.agents.base import AgentResult
-from ctfswarm.config import Config, LLMEndpoint, Models, RuntimeConfig, SwarmConfig
-from ctfswarm.engine import Swarm
-from ctfswarm.models import Status
-from ctfswarm.paths import BUILTIN_SKILLS_DIR
+import hawflag.engine as engine_mod
+from hawflag.agents.base import AgentResult
+from hawflag.config import Config, LLMEndpoint, Models, RuntimeConfig, SwarmConfig
+from hawflag.engine import Swarm
+from hawflag.models import Status
+from hawflag.paths import BUILTIN_SKILLS_DIR
 
 
 def _cfg():

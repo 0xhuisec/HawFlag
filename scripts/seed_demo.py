@@ -8,8 +8,8 @@ import sys
 import time
 
 sys.path.insert(0, os.getcwd())
-from ctfswarm import webconfig  # noqa: E402
-from ctfswarm.blackboard import Blackboard  # noqa: E402
+from hawflag import webconfig  # noqa: E402
+from hawflag.blackboard import Blackboard  # noqa: E402
 
 data = os.path.abspath(sys.argv[1])
 if os.path.isdir(data):
