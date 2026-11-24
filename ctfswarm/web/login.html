@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>登录 · HawFlag</title>
+<script>try{var t=localStorage.getItem("ctfswarm-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-2 -2 34 34%22 shape-rendering=%22crispEdges%22%3E%3Crect x=%22-2%22 y=%22-2%22 width=%2234%22 height=%2234%22 rx=%226%22 fill=%22%23161512%22/%3E%3Cg class=%22stick%22%3E%3Cpath fill=%22%23f3f1eb%22 d=%22M24 1h1v1h-1zM24 2h1v1h-1zM24 3h1v1h-1zM24 4h1v1h-1zM23 5h1v1h-1zM24 5h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM21 8h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM15 14h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM9 20h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM1 27h1v1h-1zM2 27h1v1h-1z%22/%3E%3C/g%3E%3Cg class=%22fruit%22 data-i=%220%22%3E%3Cpath fill=%22%23ff5a1f%22 d=%22M5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM3 21h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM3 23h1v1h-1zM4 23h1v1h-1zM5 23h1v1h-1zM6 23h1v1h-1zM7 23h1v1h-1zM8 23h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM5 25h1v1h-1z%22/%3E%3Cpath fill=%22%23ffd2bd%22 d=%22M5 20h1v1h-1zM4 21h1v1h-1z%22/%3E%3Cpath fill=%22%23fff3ea%22 d=%22M5 21h1v1h-1z%22/%3E%3Cpath fill=%22%23c2410c%22 d=%22M9 21h1v1h-1zM9 22h1v1h-1zM9 23h1v1h-1zM8 24h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1z%22/%3E%3C/g%3E%3Cg class=%22fruit%22 data-i=%221%22%3E%3Cpath fill=%22%23ff5a1f%22 d=%22M11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM11 19h1v1h-1z%22/%3E%3Cpath fill=%22%23ffd2bd%22 d=%22M11 14h1v1h-1zM10 15h1v1h-1z%22/%3E%3Cpath fill=%22%23fff3ea%22 d=%22M11 15h1v1h-1z%22/%3E%3Cpath fill=%22%23c2410c%22 d=%22M15 15h1v1h-1zM15 16h1v1h-1zM15 17h1v1h-1zM14 18h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1z%22/%3E%3C/g%3E%3Cg class=%22fruit%22 data-i=%222%22%3E%3Cpath fill=%22%23ff5a1f%22 d=%22M17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM15 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM17 13h1v1h-1z%22/%3E%3Cpath fill=%22%23ffd2bd%22 d=%22M17 8h1v1h-1zM16 9h1v1h-1z%22/%3E%3Cpath fill=%22%23fff3ea%22 d=%22M17 9h1v1h-1z%22/%3E%3Cpath fill=%22%23c2410c%22 d=%22M21 9h1v1h-1zM21 10h1v1h-1zM21 11h1v1h-1zM20 12h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1z%22/%3E%3C/g%3E%3Cg class=%22fruit%22 data-i=%223%22%3E%3Cpath fill=%22%23ff5a1f%22 d=%22M25 2h1v1h-1zM26 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM25 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1z%22/%3E%3Cpath fill=%22%23ffd2bd%22 d=%22M25 3h1v1h-1z%22/%3E%3Cpath fill=%22%23c2410c%22 d=%22M25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1z%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  .login { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr); }
+  .art { position: relative; overflow: hidden; background: #121110; color: #f3f1eb; display: flex; flex-direction: column;
+    justify-content: space-between; padding: 36px 40px; }
+  .art canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .art > * { position: relative; }
+  .art .wm { display: flex; align-items: center; gap: 12px; font: 650 15px/1 var(--mono); letter-spacing: -.02em; }
+  .art .wm svg { width: 40px; height: 40px; }
+  .art .big { font: 700 clamp(34px, 4.6vw, 64px)/1.02 var(--mono); letter-spacing: -.04em; max-width: 12ch; }
+  .art .big span { color: #ff5a1f; }
+  .art .cap { font: 12px/1.6 var(--mono); color: #a8a499; max-width: 46ch; }
+  .side { display: flex; flex-direction: column; justify-content: center; padding: 40px clamp(24px, 6vw, 80px); background: var(--surface);
+    border-left: 1px solid var(--line); }
+  .side form { width: 100%; max-width: 340px; }
+  .side h1 { font-size: 24px; font-weight: 680; letter-spacing: -.015em; margin-bottom: 6px; }
+  .side .lead { color: var(--ink-3); font-size: 13px; margin: 0 0 26px; }
+  .side .f { margin-bottom: 14px; }
+  .side input { height: 40px; font-size: 14px; }
+  .side .btn { width: 100%; height: 40px; font-size: 14px; margin-top: 4px; }
+  .login-err { color: var(--bad-ink); font-size: 13px; min-height: 20px; margin: 2px 0 8px; }
+  .side .hint { color: var(--ink-3); font-size: 12px; line-height: 1.5; margin: 6px 0 0; }
+  .side .steps { font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--signal-ink); margin-bottom: 10px; }
+  .pw-meter { height: 3px; background: var(--line); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .pw-meter i { display: block; height: 100%; width: 0; background: var(--bad); transition: width .15s; }
+  .pw-meter i.ok { background: var(--warn); } .pw-meter i.good { background: var(--ok); }
+  [hidden] { display: none !important; }
+  .side .foot { margin-top: 28px; display: flex; align-items: center; justify-content: space-between; max-width: 340px; }
+  @media (max-width: 820px) {
+    .login { grid-template-columns: 1fr; grid-template-rows: 210px 1fr; }
+    .art { padding: 22px 22px; } .art .big { font-size: 34px; } .art .cap { display: none; }
+    .side { border-left: 0; border-top: 1px solid var(--line); justify-content: flex-start; padding-top: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="login">
+  <div class="art">
+    <canvas id="life" aria-hidden="true"></canvas>
+    <div class="wm"><svg class="hawlogo" viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true"><g class="stick"><path fill="#f3f1eb" d="M24 1h1v1h-1zM24 2h1v1h-1zM24 3h1v1h-1zM24 4h1v1h-1zM23 5h1v1h-1zM24 5h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM21 8h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM15 14h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM9 20h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM1 27h1v1h-1zM2 27h1v1h-1z"/></g><g class="fruit" data-i="0"><path fill="#ff5a1f" d="M5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM3 21h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM3 23h1v1h-1zM4 23h1v1h-1zM5 23h1v1h-1zM6 23h1v1h-1zM7 23h1v1h-1zM8 23h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM5 25h1v1h-1z"/><path fill="#ffd2bd" d="M5 20h1v1h-1zM4 21h1v1h-1z"/><path fill="#fff3ea" d="M5 21h1v1h-1z"/><path fill="#c2410c" d="M9 21h1v1h-1zM9 22h1v1h-1zM9 23h1v1h-1zM8 24h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1z"/></g><g class="fruit" data-i="1"><path fill="#ff5a1f" d="M11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM11 19h1v1h-1z"/><path fill="#ffd2bd" d="M11 14h1v1h-1zM10 15h1v1h-1z"/><path fill="#fff3ea" d="M11 15h1v1h-1z"/><path fill="#c2410c" d="M15 15h1v1h-1zM15 16h1v1h-1zM15 17h1v1h-1zM14 18h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1z"/></g><g class="fruit" data-i="2"><path fill="#ff5a1f" d="M17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM15 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM17 13h1v1h-1z"/><path fill="#ffd2bd" d="M17 8h1v1h-1zM16 9h1v1h-1z"/><path fill="#fff3ea" d="M17 9h1v1h-1z"/><path fill="#c2410c" d="M21 9h1v1h-1zM21 10h1v1h-1zM21 11h1v1h-1zM20 12h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1z"/></g><g class="fruit" data-i="3"><path fill="#ff5a1f" d="M25 2h1v1h-1zM26 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM25 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1z"/><path fill="#ffd2bd" d="M25 3h1v1h-1z"/><path fill="#c2410c" d="M25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1z"/></g></svg>HawFlag</div>
+    <div class="big">capture<br>the <span>flag</span>,<br>bite by bite.</div>
+    <div class="cap">多 agent 协同 CTF 解题控制台</div>
+  </div>
+  <div class="side">
+    <form id="setupForm" hidden novalidate>
+      <div class="steps">首次使用</div>
+      <h1>设置管理员密码</h1>
+      <p class="lead">这个控制台能让 agent 在这台机器上执行命令，所以必须登录才能使用。先创建管理员账号，之后可以在「团队」页给队友开账号</p>
+      <div class="f"><label for="su">管理员用户名</label><input id="su" class="mono" autocomplete="username" value="admin" maxlength="64" required></div>
+      <div class="f"><label for="sp">密码（至少 8 位）</label><input id="sp" type="password" autocomplete="new-password" minlength="8" required>
+        <div class="pw-meter"><i id="pwBar"></i></div></div>
+      <div class="f"><label for="sp2">再输入一次密码</label><input id="sp2" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="f" id="codeRow" hidden><label for="sc">初始化码</label><input id="sc" class="mono" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX">
+        <p class="hint">初始化码打印在启动控制台的终端里（Docker 部署看容器日志）。打开终端里打印的链接会自动填好</p></div>
+      <div class="login-err" id="serr"></div>
+      <button class="btn primary" type="submit" id="sgo">创建管理员并进入</button>
+    </form>
+    <form id="loginForm">
+      <h1>登录</h1>
+      <p class="lead">请用你的账号登录；没有账号请找管理员开通</p>
+      <div class="f"><label for="u">用户名</label><input id="u" class="mono" autocomplete="username" required autofocus></div>
+      <div class="f"><label for="p">密码</label><input id="p" type="password" autocomplete="current-password" required></div>
+      <div class="login-err" id="err"></div>
+      <button class="btn primary" type="submit" id="go">登录</button>
+    </form>
+    <div class="foot">
+      <div class="seg lang-seg nt" id="langSeg" role="group" aria-label="Language"><button type="button" data-l="zh" title="中文" onclick="setLang('zh')">中</button><button type="button" data-l="en" title="English" onclick="setLang('en')">EN</button><button type="button" data-l="ja" title="日本語" onclick="setLang('ja')">日</button><button type="button" data-l="ko" title="한국어" onclick="setLang('ko')">한</button></div>
+      <span class="license">AGPL-3.0</span>
+    </div>
+  </div>
+</div>
+<script src="/static/i18n-en.js"></script>
+<script src="/static/i18n-ja.js"></script>
+<script src="/static/i18n-ko.js"></script>
+<script src="/static/i18n.js"></script>
+<script>
+"use strict";
+const meta = (n) => (document.querySelector(`meta[name="${n}"]`) || {}).content || "";
+const TOKEN = meta("ctfswarm-token"), T = (s) => (window.I18N ? window.I18N.t(s) : s);
+const $ = (id) => document.getElementById(id);
+// 登录 / 初始化成功后进控制台。地址栏通常带着 #/页面（退出、会话过期都是原地刷新回到这页）：
+// 把 location.href 设成只差 # 部分的同一个地址，浏览器只当成页内跳转、不会重新加载，人就卡在登录页上。
+// 已经在 / 上就直接刷新（# 原样保留，服务端这次返回控制台）；在别的路径上才跳过去
+function enter() {
+  if (location.pathname === "/") location.reload();
+  else location.href = "/" + location.hash;
+}
+// 还没有任何账号：显示"设置管理员密码"（初始化），否则显示登录
+if (meta("ctfswarm-mode") === "setup") {
+  $("loginForm").hidden = true; $("setupForm").hidden = false;
+  document.title = T("初始化 · HawFlag");
+  const needCode = meta("ctfswarm-setup-code") === "1";
+  $("codeRow").hidden = !needCode; $("sc").required = needCode;
+  // 控制台打印的链接带着 #setup-code=XXXX-XXXX：自动填好，然后从地址栏里抹掉（不留在历史记录里）
+  const fromLink = /(?:^#|&)setup-code=([0-9A-Fa-f-]{8,9})/.exec(location.hash);
+  if (fromLink) { $("sc").value = fromLink[1].toUpperCase(); history.replaceState(null, "", location.pathname); }
+  $("u").autofocus = false; setTimeout(() => $("sp").focus(), 0);
+  $("sp").addEventListener("input", () => {
+    const v = $("sp").value, kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(r => r.test(v)).length;
+    const score = v.length < 8 ? 1 : (v.length >= 12 && kinds >= 3 ? 3 : 2);
+    $("pwBar").style.width = v ? ["0", "33%", "66%", "100%"][score] : "0";
+    $("pwBar").className = score === 3 ? "good" : score === 2 ? "ok" : "";
+  });
+  $("setupForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const err = $("serr"), go = $("sgo");
+    err.textContent = "";
+    if (!$("su").value.trim()) { err.textContent = T("请输入管理员用户名"); $("su").focus(); return; }   // 留空服务端会悄悄建成 admin
+    if ($("sp").value.length < 8) { err.textContent = T("密码至少 8 位"); return; }
+    if ($("sp").value !== $("sp2").value) { err.textContent = T("两次输入的密码不一样"); return; }
+    go.disabled = true;
+    try {
+      const r = await fetch("/api/auth/setup", {method: "POST",
+        headers: {"Content-Type": "application/json", "X-CTFSwarm-Token": TOKEN},
+        body: JSON.stringify({username: $("su").value.trim(), password: $("sp").value, code: $("sc").value})});
+      const d = await r.json();
+      if (d.ok || r.status === 409) { enter(); return; }   // 409：别人刚初始化完，去登录
+      err.textContent = T(d.error || "初始化失败");
+    } catch (e) { err.textContent = T("无法连接服务"); }
+    go.disabled = false;
+  });
+}
+document.querySelectorAll("#langSeg button").forEach(b => b.classList.toggle("on", b.dataset.l === ((window.I18N && window.I18N.lang) || "zh")));
+document.getElementById("loginForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const err = document.getElementById("err"), go = document.getElementById("go");
+  err.textContent = ""; go.disabled = true;
+  try {
+    const r = await fetch("/api/auth/login", {method: "POST",
+      headers: {"Content-Type": "application/json", "X-CTFSwarm-Token": TOKEN},
+      body: JSON.stringify({username: document.getElementById("u").value, password: document.getElementById("p").value})});
+    const d = await r.json();
+    if (d.ok) { enter(); return; }
+    err.textContent = T(d.error || "登录失败");
+  } catch (e) { err.textContent = T("无法连接服务"); }
+  go.disabled = false;
+});
+
+// 背景：生命游戏。随机撒点 + 几只滑翔机，慢速演化；"减少动态效果"时只画一帧
+(function life() {
+  const cv = document.getElementById("life"), ctx = cv.getContext("2d");
+  const S = 14, still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W = 0, H = 0, cols = 0, rows = 0, cur, nxt, age, last = 0;
+  const glider = (x, y) => [[1, 0], [2, 1], [0, 2], [1, 2], [2, 2]].forEach(([dx, dy]) => { cur[((y + dy) % rows) * cols + (x + dx) % cols] = 1; });
+  function seed() {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = Math.max(8, Math.ceil(W / S)); rows = Math.max(8, Math.ceil(H / S));
+    cur = new Uint8Array(cols * rows); nxt = new Uint8Array(cols * rows); age = new Uint16Array(cols * rows);
+    for (let i = 0; i < cur.length; i++) { cur[i] = Math.random() < 0.16 ? 1 : 0; age[i] = cur[i] ? 8 : 0; }
+    for (let k = 0; k < 6; k++) glider(Math.floor(Math.random() * cols), Math.floor(Math.random() * rows));
+  }
+  function step() {
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (dx || dy) n += cur[((y + dy + rows) % rows) * cols + (x + dx + cols) % cols];
+      }
+      const i = y * cols + x, alive = cur[i] ? (n === 2 || n === 3) : n === 3;
+      nxt[i] = alive ? 1 : 0; age[i] = alive ? Math.min(age[i] + 1, 999) : 0;
+    }
+    [cur, nxt] = [nxt, cur];
+    let live = 0; for (let i = 0; i < cur.length; i++) live += cur[i];
+    if (live < cur.length * 0.025) for (let k = 0; k < 4; k++) glider(Math.floor(Math.random() * cols), Math.floor(Math.random() * rows));
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < cur.length; i++) {
+      if (!cur[i]) continue;
+      const x = (i % cols) * S, y = Math.floor(i / cols) * S, born = age[i] === 1;     // 这一步刚出生的格子用信号橙
+      ctx.fillStyle = born ? "rgba(255,90,31,.42)" : "rgba(243,241,235," + (age[i] > 30 ? 0.06 : 0.14) + ")";
+      ctx.fillRect(x + 2, y + 2, S - 4, S - 4);
+    }
+  }
+  function loop(t) {
+    if (t - last > 160) { step(); draw(); last = t; }
+    requestAnimationFrame(loop);
+  }
+  seed(); draw();
+  window.addEventListener("resize", () => { clearTimeout(window.__lr); window.__lr = setTimeout(() => { seed(); draw(); }, 200); });
+  if (!still) requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

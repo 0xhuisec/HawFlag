@@ -1,0 +1,12 @@
+.venv
+.git
+**/__pycache__
+*.pyc
+.pytest_cache
+ctfswarm-data
+hawflag-data
+runs
+*.db
+config.yaml
+.env
+tests

@@ -1,0 +1,25 @@
+# 一键部署：docker compose up -d，然后打开 http://127.0.0.1:8899
+# 命令在这个容器里执行，和你的电脑隔离；数据（题目、配置、记录）保存在 ./hawflag-data。
+services:
+  hawflag:
+    build:
+      context: .
+      # 想在容器里用外部 agent（Claude Code / Codex）解题：叠加 docker-compose.agents.yml（见该文件说明）
+      args:
+        INSTALL_AGENTS: "0"
+    image: hawflag:latest
+    ports:
+      - "127.0.0.1:8899:8899"     # 只在本机可访问；要给队友用请改端口映射并在 command 里加 --allow-host
+    volumes:
+      - ./hawflag-data:/data
+    # 首次使用要设置管理员账号和密码（必须登录才能用）。两种方式任选：
+    #   1) 打开页面按提示设置；页面会要"初始化码"，用 docker compose logs hawflag 查看；
+    #   2) 在这里预先指定（只在还没有任何账号时生效，之后改密码请在页面上改）：
+    # environment:
+    #   HAWFLAG_ADMIN_USER: admin
+    #   HAWFLAG_ADMIN_PASSWORD: "换成你自己的强密码（至少 8 位）"
+    restart: unless-stopped
+    # 如果还想用"每题一个沙箱容器"，需要让它能调用宿主机的 Docker（权限很大，自行评估）：
+    #   volumes: [ "/var/run/docker.sock:/var/run/docker.sock" ]
+    #   并且把数据目录在容器内外挂成同一个绝对路径，例如 ${PWD}/hawflag-data:${PWD}/hawflag-data，
+    #   command: ["hawflag", "serve", "--host", "0.0.0.0", "--data", "${PWD}/hawflag-data"]

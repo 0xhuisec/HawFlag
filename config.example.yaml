@@ -1,0 +1,46 @@
+# HawFlag 配置示例。复制为 config.yaml 后填写。
+#
+# 支持任意 OpenAI 兼容端点（官方 OpenAI、本地 vLLM、各类中转）。
+# 可配两档模型：triage 用便宜/快的做分类三角测量，solver 用强模型解题。
+
+llm:
+  # 解题主力模型
+  solver:
+    base_url: "https://api.openai.com/v1"   # 换成你的兼容端点
+    api_key_env: "OPENAI_API_KEY"            # 从该环境变量读 key（不要把 key 写进文件）
+    model: "gpt-4o"
+    temperature: 0.2
+    max_tokens: 4096
+    timeout: 120
+  # 三角测量/分类用的便宜模型；留空则复用 solver
+  triage:
+    base_url: "https://api.openai.com/v1"
+    api_key_env: "OPENAI_API_KEY"
+    model: "gpt-4o-mini"
+    temperature: 0.0
+    max_tokens: 1024
+    timeout: 60
+
+swarm:
+  concurrency: 4          # 同时开工的 solver worker 数（并行打几道题）
+  max_steps: 40           # 单个 solver 会话最多工具调用步数
+  step_timeout: 90        # 单条 shell 命令超时（秒）
+  challenge_budget_usd: 0 # 单题预算上限（0=不限）；需要端点返回 usage 才生效
+  reinforce: true         # 有空闲 worker 时去增援卡住的难题
+
+flag:
+  # flag 识别正则；按你比赛的格式改
+  regex: "(flag|FLAG|ctf|CTF)\\{[^}]{1,200}\\}"
+
+# CTFd 平台对接（可选）。配了就能 import-ctfd 拉题 + run 时自动提交 flag。
+# 不用则整段删掉/留空。token 从环境变量读，别写进文件：
+#   在 CTFd 的 Settings → Access Tokens 生成，然后 export CTFD_TOKEN=ctfd_xxx
+ctfd:
+  base_url: "https://your-ctfd.example.com"
+  token_env: "CTFD_TOKEN"
+
+runtime:
+  workdir: "./runs"       # 每题独立工作目录的根
+  db_path: "./ctfswarm.db"
+  skill_dir: ""            # 额外的题型指南目录；留空只用内置指南（自定义目录里的同名题型优先）
+  shell_output_limit: 12000  # 单次工具输出进入对话的字符上限（超出时保留开头和结尾）

@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 运行时数据（含密钥/题目/附件，切勿提交）
+ctfswarm-data/
+hawflag-data/
+runs/
+attachments/
+*.db
+*.sqlite
+config.yaml
+config.json
+.env
+
+# 系统
+.DS_Store
+Thumbs.db

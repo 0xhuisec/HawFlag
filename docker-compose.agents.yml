@@ -1,0 +1,18 @@
+# 在容器里用外部 agent（Claude Code / Codex）解题：叠加在 docker-compose.yml 上使用。
+# 推荐在同目录的 .env 里写一行 COMPOSE_FILE=docker-compose.yml:docker-compose.agents.yml，
+# 之后照常 docker compose up -d --build 就会自动带上这个文件。
+#
+# 登录状态（容器里没有你电脑上的登录，要单独带进去，都按订阅额度用，不按 API 计费）：
+#   Claude Code：在电脑上运行 claude setup-token 生成长期 token，写进 .env：CLAUDE_CODE_OAUTH_TOKEN=...
+#   Codex：容器起来后在容器里单独登录一次（设备码方式，在浏览器里确认）：
+#     docker compose exec hawflag codex login --device-auth
+#     登录信息存在 ./hawflag-data/codex-home，重建容器也不会丢；不要把它提交或分享出去。
+#   也可以不登录订阅，直接在页面上外部 agent 条目里填 API Key。
+services:
+  hawflag:
+    build:
+      args:
+        INSTALL_AGENTS: "1"
+    environment:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      CODEX_HOME: /data/codex-home

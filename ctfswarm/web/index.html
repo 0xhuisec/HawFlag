@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>HawFlag 控制台</title>
+<script>try{var t=localStorage.getItem("ctfswarm-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-2 -2 34 34%22 shape-rendering=%22crispEdges%22%3E%3Crect x=%22-2%22 y=%22-2%22 width=%2234%22 height=%2234%22 rx=%226%22 fill=%22%23161512%22/%3E%3Cg class=%22stick%22%3E%3Cpath fill=%22%23f3f1eb%22 d=%22M24 1h1v1h-1zM24 2h1v1h-1zM24 3h1v1h-1zM24 4h1v1h-1zM23 5h1v1h-1zM24 5h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM21 8h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM15 14h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM9 20h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM1 27h1v1h-1zM2 27h1v1h-1z%22/%3E%3C/g%3E%3Cg class=%22fruit%22 data-i=%220%22%3E%3Cpath fill=%22%23ff5a1f%22 d=%22M5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM3 21h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM3 23h1v1h-1zM4 23h1v1h-1zM5 23h1v1h-1zM6 23h1v1h-1zM7 23h1v1h-1zM8 23h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM5 25h1v1h-1z%22/%3E%3Cpath fill=%22%23ffd2bd%22 d=%22M5 20h1v1h-1zM4 21h1v1h-1z%22/%3E%3Cpath fill=%22%23fff3ea%22 d=%22M5 21h1v1h-1z%22/%3E%3Cpath fill=%22%23c2410c%22 d=%22M9 21h1v1h-1zM9 22h1v1h-1zM9 23h1v1h-1zM8 24h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1z%22/%3E%3C/g%3E%3Cg class=%22fruit%22 data-i=%221%22%3E%3Cpath fill=%22%23ff5a1f%22 d=%22M11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM11 19h1v1h-1z%22/%3E%3Cpath fill=%22%23ffd2bd%22 d=%22M11 14h1v1h-1zM10 15h1v1h-1z%22/%3E%3Cpath fill=%22%23fff3ea%22 d=%22M11 15h1v1h-1z%22/%3E%3Cpath fill=%22%23c2410c%22 d=%22M15 15h1v1h-1zM15 16h1v1h-1zM15 17h1v1h-1zM14 18h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1z%22/%3E%3C/g%3E%3Cg class=%22fruit%22 data-i=%222%22%3E%3Cpath fill=%22%23ff5a1f%22 d=%22M17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM15 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM17 13h1v1h-1z%22/%3E%3Cpath fill=%22%23ffd2bd%22 d=%22M17 8h1v1h-1zM16 9h1v1h-1z%22/%3E%3Cpath fill=%22%23fff3ea%22 d=%22M17 9h1v1h-1z%22/%3E%3Cpath fill=%22%23c2410c%22 d=%22M21 9h1v1h-1zM21 10h1v1h-1zM21 11h1v1h-1zM20 12h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1z%22/%3E%3C/g%3E%3Cg class=%22fruit%22 data-i=%223%22%3E%3Cpath fill=%22%23ff5a1f%22 d=%22M25 2h1v1h-1zM26 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM25 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1z%22/%3E%3Cpath fill=%22%23ffd2bd%22 d=%22M25 3h1v1h-1z%22/%3E%3Cpath fill=%22%23c2410c%22 d=%22M25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1z%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="role-admin">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 16 16"><path d="M5.5 3.6v8.8a.5.5 0 0 0 .77.42l6.6-4.4a.5.5 0 0 0 0-.84l-6.6-4.4a.5.5 0 0 0-.77.42z" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 16 16"><rect x="4.2" y="3.5" width="2.6" height="9" rx=".6" fill="currentColor"/><rect x="9.2" y="3.5" width="2.6" height="9" rx=".6" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.4 8.5l3 3 6.2-6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-diamond" viewBox="0 0 16 16"><path d="M8 2.4 13.6 8 8 13.6 2.4 8z" fill="currentColor"/></symbol>
+    <symbol id="i-dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.2" fill="currentColor"/></symbol>
+    <symbol id="i-ring" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.3 10.3l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.6v-.4c0-.7-.5-1.2-1.2-1.2H4.2C3.5 2 3 2.5 3 3.2v5.1c0 .7.5 1.2 1.2 1.2h.4" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 16 16"><path d="M12.9 9.7A5.3 5.3 0 0 1 6.3 3.1a5.3 5.3 0 1 0 6.6 6.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.7a5.3 5.3 0 0 1 0 10.6z" fill="currentColor"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 16 16"><path d="M8 10.5V3M5 5.8 8 2.8l3 3M3 10.5v1.8c0 .7.5 1.2 1.2 1.2h7.6c.7 0 1.2-.5 1.2-1.2v-1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2.8v7.5M5 7.5l3 3 3-3M3 10.5v1.8c0 .7.5 1.2 1.2 1.2h7.6c.7 0 1.2-.5 1.2-1.2v-1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M12.7 6.4A5 5 0 0 0 3.5 5.5M3.3 9.6a5 5 0 0 0 9.2.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.3 2.8v2.9h2.9M12.7 13.2v-2.9H9.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 16 16"><path d="M5.8 2.5h4.4M7 2.5v3.7L4.7 8.7h6.6L9 6.2V2.5M8 8.7v4.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.3c.05.7.6 1.2 1.3 1.2h3.2c.7 0 1.25-.5 1.3-1.2l.6-8.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 16 16"><path d="M4.2 2h5.3L12.8 5.3v7.5c0 .7-.5 1.2-1.2 1.2H4.2c-.7 0-1.2-.5-1.2-1.2V3.2C3 2.5 3.5 2 4.2 2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.3 2.2v3.3h3.3M5.6 8.4h4.8M5.6 10.9h3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-key" viewBox="0 0 16 16"><circle cx="5.4" cy="10.6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7.3 8.7 13 3M10.8 5.2l1.7 1.7M9.2 6.8l1.2 1.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 16 16"><path d="M10.4 3.1 12.9 5.6 6.1 12.4H3.6V9.9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.8 6.3 6.8 8l-2 1.7M8.5 10h2.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 16 16"><path d="M4 14V2.8M4 3.2h7.6l-1.6 2.6 1.6 2.6H4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 16 16"><path d="M3 4.2C3 3.5 3.5 3 4.2 3h7.6c.7 0 1.2.5 1.2 1.2v5.6c0 .7-.5 1.2-1.2 1.2H7.5l-2.9 2.2V11h-.4C3.5 11 3 10.5 3 9.8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 16 16"><path d="M3.6 8a4.5 4.5 0 1 0 1.3-3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.5 2.4v2.7h2.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4.2 11.2V7.4a3.8 3.8 0 0 1 7.6 0v3.8l1.2 1.3H3zM6.6 13.6a1.5 1.5 0 0 0 2.8 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 16 16"><path d="M9.5 3H4.2C3.5 3 3 3.5 3 4.2v7.6c0 .7.5 1.2 1.2 1.2h5.3M7 8h6.5M11 5.5 13.5 8 11 10.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="rail">
+    <div class="brand" onclick="showView('dash')" title="HawFlag">
+      <svg class="hawlogo" id="glider" viewBox="0 0 30 30" shape-rendering="crispEdges" aria-hidden="true"><g class="stick"><path class="stick" d="M24 1h1v1h-1zM24 2h1v1h-1zM24 3h1v1h-1zM24 4h1v1h-1zM23 5h1v1h-1zM24 5h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM21 8h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM15 14h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM9 20h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM1 27h1v1h-1zM2 27h1v1h-1z"/></g><g class="fruit" data-i="0"><path class="red" d="M5 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM3 21h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM3 23h1v1h-1zM4 23h1v1h-1zM5 23h1v1h-1zM6 23h1v1h-1zM7 23h1v1h-1zM8 23h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM5 25h1v1h-1z"/><path class="hi" d="M5 20h1v1h-1zM4 21h1v1h-1z"/><path class="hi2" d="M5 21h1v1h-1z"/><path class="shade" d="M9 21h1v1h-1zM9 22h1v1h-1zM9 23h1v1h-1zM8 24h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1z"/></g><g class="fruit" data-i="1"><path class="red" d="M11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM11 19h1v1h-1z"/><path class="hi" d="M11 14h1v1h-1zM10 15h1v1h-1z"/><path class="hi2" d="M11 15h1v1h-1z"/><path class="shade" d="M15 15h1v1h-1zM15 16h1v1h-1zM15 17h1v1h-1zM14 18h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1z"/></g><g class="fruit" data-i="2"><path class="red" d="M17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM20 8h1v1h-1zM15 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM17 13h1v1h-1z"/><path class="hi" d="M17 8h1v1h-1zM16 9h1v1h-1z"/><path class="hi2" d="M17 9h1v1h-1z"/><path class="shade" d="M21 9h1v1h-1zM21 10h1v1h-1zM21 11h1v1h-1zM20 12h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1z"/></g><g class="fruit" data-i="3"><path class="red" d="M25 2h1v1h-1zM26 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM25 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1z"/><path class="hi" d="M25 3h1v1h-1z"/><path class="shade" d="M25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1z"/></g></svg>
+      <div class="wordmark">HawFlag</div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#/dash" data-v="dash"><span class="k">01</span><span class="t">总览</span><span class="c live"></span></a>
+      <a href="#/chal" data-v="chal"><span class="k">02</span><span class="t">题目</span><span class="c" id="navChal"></span></a>
+      <a href="#/act" data-v="act"><span class="k">03</span><span class="t">活动</span><span class="c" id="navAct"></span></a>
+      <a href="#/facts" data-v="facts"><span class="k">04</span><span class="t">共享线索</span><span class="c" id="navFacts"></span></a>
+      <a href="#/flags" data-v="flags"><span class="k">05</span><span class="t">Flag</span><span class="c" id="navFlags"></span></a>
+      <a href="#/models" data-v="models"><span class="k">06</span><span class="t">模型战绩</span></a>
+      <a href="#/skills" data-v="skills"><span class="k">07</span><span class="t">题型指南</span></a>
+      <div class="nav-sep need-admin"></div>
+      <a href="#/team" data-v="team" class="need-admin"><span class="k">08</span><span class="t">团队</span></a>
+      <a href="#/config" data-v="config" class="need-admin"><span class="k">09</span><span class="t">配置</span></a>
+    </nav>
+    <div class="rail-foot">
+      <button class="cmdk" onclick="openPalette()"><svg class="ic sm"><use href="#i-search"/></svg><span>快速跳转</span><kbd id="cmdkKey">⌘K</kbd></button>
+      <div class="seg lang-seg nt" id="langSeg" role="group" aria-label="Language"><button data-l="zh" title="中文" onclick="setLang('zh')">中</button><button data-l="en" title="English" onclick="setLang('en')">EN</button><button data-l="ja" title="日本語" onclick="setLang('ja')">日</button><button data-l="ko" title="한국어" onclick="setLang('ko')">한</button></div>
+      <div class="rail-row">
+        <div class="seg" id="themeSeg">
+          <button data-t="auto" title="跟随系统" onclick="setTheme('auto')"><svg class="ic sm"><use href="#i-auto"/></svg></button>
+          <button data-t="light" title="浅色" onclick="setTheme('light')"><svg class="ic sm"><use href="#i-sun"/></svg></button>
+          <button data-t="dark" title="深色" onclick="setTheme('dark')"><svg class="ic sm"><use href="#i-moon"/></svg></button>
+        </div>
+        <div class="license">AGPL-3.0<br><span id="verText">v0.1</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="strip">
+      <div class="ws">
+        <span class="micro">比赛</span>
+        <select id="wsSel" title="比赛工作区" onchange="switchWorkspace(this.value)"></select>
+        <button class="btn sm ghost icon need-admin" onclick="newWorkspace()" title="新建比赛"><svg class="ic sm"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="meters">
+        <div class="meter"><span class="micro">状态</span><b><i class="run-dot"></i><span id="statusText">空闲</span></b></div>
+        <div class="meter" id="mClock"><span class="micro" id="clockLabel">剩余</span><b class="clock" id="clock">—</b></div>
+        <div class="meter"><span class="micro">已解</span><b><span id="mSolved">0</span><small>/ <span id="mTotal">0</span></small></b>
+          <i class="gauge"><i id="gSolved"></i></i></div>
+        <div class="meter opt" id="mPtsBox" style="display:none"><span class="micro">得分</span><b><span id="mPts">0</span><small>/ <span id="mPtsTotal">0</span></small></b></div>
+        <div class="meter" id="mSpendBox"><span class="micro">花费</span><b><span id="mSpend">$0</span><small id="mBudget"></small></b>
+          <i class="gauge" id="gSpendBox"><i id="gSpend"></i></i></div>
+        <div class="meter opt"><span class="micro">Token</span><b id="mTok">0</b></div>
+        <div class="meter opt"><span class="micro">Worker</span><b><span id="mWorkers">0</span><small>/ <span id="mWorkerCap">0</span></small></b></div>
+      </div>
+      <div class="strip-right">
+        <span id="userBox" class="user-box" style="display:none">
+          <span class="who" id="userName"></span>
+          <button class="btn sm ghost icon" onclick="changePassword()" title="改密码"><svg class="ic sm"><use href="#i-key"/></svg></button>
+          <button class="btn sm ghost icon" onclick="logout()" title="退出"><svg class="ic sm"><use href="#i-logout"/></svg></button>
+        </span>
+        <!-- 窄屏没有侧边栏底部：语言和主题放到顶栏 -->
+        <select id="langSelM" class="mobile-only lang-sel nt" aria-label="Language" onchange="setLang(this.value)">
+          <option value="zh">中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option>
+        </select>
+        <button class="btn sm ghost icon mobile-only" onclick="cycleTheme()" title="切换主题（自动 / 浅色 / 深色）"><svg class="ic sm"><use href="#i-auto"/></svg></button>
+        <button id="notifBtn" class="btn sm ghost icon" onclick="toggleNotify()" title="桌面通知：已关闭"><svg class="ic sm"><use href="#i-bell"/></svg></button>
+        <button id="startBtn" class="btn signal need-operator" onclick="startSwarm()"><svg class="ic sm"><use href="#i-play"/></svg>启动解题</button>
+        <button id="stopBtn" class="btn danger need-operator" onclick="stopSwarm()" style="display:none"><svg class="ic sm"><use href="#i-stop"/></svg>停止</button>
+      </div>
+    </header>
+
+    <div class="alerts">
+      <div id="haltBar" class="alert warn" style="display:none"></div>
+      <div id="approvalBar" class="alert bad" style="display:none"></div>
+    </div>
+
+    <main class="page">
+      <!-- 01 总览 -->
+      <section id="dash" class="view">
+        <div class="page-head"><span class="idx">01</span><h1>总览</h1><span class="sub" id="dashSub"></span>
+          <div class="actions need-operator"><button class="btn sm" onclick="syncNow()"><svg class="ic sm"><use href="#i-refresh"/></svg>同步平台</button></div>
+        </div>
+        <div class="panel setup" id="setupPanel" style="display:none"></div>
+        <div class="dash">
+          <div class="dash-main">
+            <div class="panel">
+              <div class="panel-head"><h2>题板</h2><span class="sub">按题型分列，分值从低到高</span><div class="legend" id="boardLegend"></div></div>
+              <div class="board" id="board"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2>进度</h2><span class="sub" id="tlSub"></span></div>
+              <div class="charts"><div class="chart" id="chartSolves" tabindex="0"></div><div class="chart" id="chartSpend" tabindex="0"></div></div>
+            </div>
+          </div>
+          <aside class="dash-side">
+            <div class="panel">
+              <div class="panel-head"><h2>Worker</h2><span class="sub" id="workerSub"></span></div>
+              <div class="workers" id="workerList"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2>实时日志</h2><div class="end"><a class="link sm" href="#/act">全部活动</a></div></div>
+              <div class="tail" id="miniFeed"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 02 题目 -->
+      <section id="chal" class="view">
+        <div class="page-head"><span class="idx">02</span><h1>题目</h1><span class="sub" id="chalSub"></span>
+          <div class="actions need-operator">
+            <button class="btn sm need-admin" onclick="togglePanel('importPanel')"><svg class="ic sm"><use href="#i-download"/></svg>从平台拉题</button>
+            <button class="btn sm primary" onclick="togglePanel('addPanel')"><svg class="ic sm"><use href="#i-plus"/></svg>添加题目</button>
+          </div>
+        </div>
+        <div class="panel collapsible need-operator" id="addPanel">
+          <div class="panel-head"><h2>手动加题</h2>
+            <div class="end"><button class="btn xs ghost icon" title="收起" onclick="togglePanel('addPanel', false)"><svg class="ic sm"><use href="#i-x"/></svg></button></div></div>
+          <div class="form">
+            <div class="row">
+              <div class="f" style="flex:2 1 220px"><label>题名</label><input id="n_name"></div>
+              <div class="f"><label>题型</label><select id="n_cat">
+                <option value="unknown">自动判断</option><option>web</option><option>crypto</option>
+                <option>reverse</option><option>pwn</option><option>misc</option><option>car</option></select></div>
+              <div class="f"><label>远程 (host:port)</label><input id="n_remote" class="mono" placeholder="可选"></div>
+              <div class="f"><label>指定模型 (可选)</label><select id="n_model"><option value="">按路由自动</option></select></div>
+            </div>
+            <div class="f"><label>描述</label><textarea id="n_desc" rows="3"></textarea></div>
+            <div class="f"><label>附件</label>
+              <label class="dropzone" id="dropzone"><input id="n_files" type="file" multiple onchange="showPicked()">
+                <svg class="ic"><use href="#i-upload"/></svg><span id="dzText">把附件拖到这里，或点击选择（可多选：二进制 / pcap / 源码 / 压缩包…）</span></label></div>
+            <div class="prow-actions"><button class="btn primary" onclick="addChallenge()"><svg class="ic sm"><use href="#i-plus"/></svg>添加题目</button></div>
+          </div>
+        </div>
+        <div class="panel collapsible need-admin" id="importPanel">
+          <div class="panel-head"><h2>从平台批量拉题</h2>
+            <span class="sub">按题目 id 去重，可反复拉取增量</span>
+            <div class="end"><button class="btn xs ghost icon" title="收起" onclick="togglePanel('importPanel', false)"><svg class="ic sm"><use href="#i-x"/></svg></button></div></div>
+          <div class="form">
+            <div class="row" style="align-items:flex-end">
+              <div class="f"><label>平台连接</label><select id="imp_conn"><option value="">（无，先去配置页添加）</option></select></div>
+              <div class="f"><label class="check" style="margin:0 0 8px"><input type="checkbox" id="imp_skip" checked> 跳过已解出的题</label></div>
+              <div class="f" style="flex:0 0 auto"><button class="btn primary" onclick="importPlatform()"><svg class="ic sm"><use href="#i-download"/></svg>拉取平台题目</button></div>
+            </div>
+            <p class="hint-line">在「配置」页添加平台连接（CTFd / GZCTF / 自定义，填 Cookie + 网址）。</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <div class="seg" id="fStatusSeg"></div>
+            <select id="fCat" onchange="renderChallenges()"><option value="">全部题型</option>
+              <option>web</option><option>crypto</option><option>reverse</option><option>pwn</option>
+              <option>misc</option><option>car</option><option>unknown</option></select>
+            <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input id="fText" placeholder="搜索题名" oninput="renderChallenges()"><kbd>/</kbd></div>
+            <div class="grow"></div>
+            <select id="fSort" onchange="renderChallenges()">
+              <option value="priority">按优先级</option><option value="id">按编号</option><option value="points">按分值</option>
+              <option value="solves">按解出队伍数</option><option value="cost">按花费</option><option value="status">按状态</option></select>
+          </div>
+          <div class="batchbar need-operator" id="batchBar">
+            <span>已选</span><b id="selCount">0</b><span class="sep"></span>
+            <button class="btn xs" onclick="runBatch('pause')"><svg class="ic sm"><use href="#i-pause"/></svg>暂停解题</button>
+            <button class="btn xs" onclick="runBatch('resume')"><svg class="ic sm"><use href="#i-play"/></svg>恢复</button>
+            <button class="btn xs" onclick="runBatch('abort')"><svg class="ic sm"><use href="#i-stop"/></svg>中止本次</button>
+            <button class="btn xs" onclick="runBatch('reset')"><svg class="ic sm"><use href="#i-reset"/></svg>重置重打</button>
+            <span class="sep"></span>
+            <select id="batchAction" onchange="onBatchAction()">
+              <option value="">更多操作…</option><option value="set_model">指定模型</option><option value="set_category">改题型</option>
+              <option value="set_priority">改优先级</option></select>
+            <span id="batchValueBox"></span>
+            <button class="btn xs" id="batchGo" onclick="runBatch()" style="display:none">执行</button>
+            <div class="grow"></div>
+            <button class="btn xs danger" onclick="runBatch('delete')"><svg class="ic sm"><use href="#i-trash"/></svg>删除</button>
+            <button class="btn xs" onclick="clearSel()">取消选择</button>
+          </div>
+          <div class="table-wrap">
+            <table class="tbl"><thead><tr>
+              <th class="cb need-operator"><input type="checkbox" id="selAll" onclick="toggleSelectAll(this.checked)"></th>
+              <th>#</th><th>题目</th><th>题型</th><th>难度</th><th class="num">分值</th><th class="num">解出队伍</th><th class="num">优先级</th>
+              <th>状态</th><th class="num">花费</th><th>模型 / Flag</th></tr></thead>
+              <tbody id="chalRowsFull"><tr><td colspan="11" class="empty-row">加载中…</td></tr></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 活动 -->
+      <section id="act" class="view">
+        <div class="page-head"><span class="idx">03</span><h1>活动</h1><span class="sub" id="actSub"></span>
+          <div class="actions">
+            <label class="check" style="margin:0"><input type="checkbox" id="actFollow" checked> 自动滚动</label>
+            <button class="btn sm" onclick="clearFeed()">清屏</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="actChal" onchange="renderFeed()"><option value="">全部题目</option></select>
+            <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input id="actQuery" placeholder="搜索内容" oninput="renderFeed()"><kbd>/</kbd></div>
+            <div class="chips" id="actTypes"></div>
+          </div>
+          <div class="feed-wrap"><div id="feed" class="feed"></div>
+            <button class="newpill" id="newPill" onclick="feedToBottom()" style="display:none"><svg class="ic sm"><use href="#i-download"/></svg><span id="newPillText">有新动态</span></button></div>
+        </div>
+      </section>
+
+      <!-- 04 共享线索 -->
+      <section id="facts" class="view">
+        <div class="page-head"><span class="idx">04</span><h1>共享线索</h1>
+          <span class="sub">agent 解题时用 record_fact 记下的发现；队友发现的公共信息也可以手动加进来，agent 开打时会看到</span>
+          <div class="actions need-operator"><button class="btn sm primary" onclick="togglePanel('factPanel')"><svg class="ic sm"><use href="#i-plus"/></svg>添加线索</button></div>
+        </div>
+        <div class="panel collapsible need-operator" id="factPanel">
+          <div class="panel-head"><h2>添加线索</h2>
+            <div class="end"><button class="btn xs ghost icon" title="收起" onclick="togglePanel('factPanel', false)"><svg class="ic sm"><use href="#i-x"/></svg></button></div></div>
+          <div class="form">
+            <div class="f"><label>内容</label><textarea id="factContent" rows="2"></textarea></div>
+            <div class="row" style="align-items:flex-end">
+              <div class="f"><label>范围</label><select id="factNewScope"><option value="">全局（所有题可见）</option></select></div>
+              <div class="f"><label>类型</label><select id="factNewKind">
+                <option value="note">备注</option><option value="cred">凭据</option><option value="endpoint">服务地址</option>
+                <option value="technique">技巧</option><option value="artifact">产物</option></select></div>
+              <div class="f"><label class="check" style="margin:0 0 8px"><input type="checkbox" id="factNewPin"> 置顶（开打时排在最前）</label></div>
+              <div class="f" style="flex:0 0 auto"><button class="btn primary" onclick="addFact()">添加</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="factScope" onchange="loadFacts()"><option value="">全部范围</option><option value="global">只看全局</option></select>
+            <select id="factKind" onchange="loadFacts()"><option value="">全部类型</option><option value="cred">凭据</option>
+              <option value="endpoint">服务地址</option><option value="technique">技巧</option><option value="artifact">产物</option>
+              <option value="flag">flag</option><option value="note">备注</option></select>
+            <div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input id="factQuery" placeholder="搜索内容或来源" oninput="loadFacts()"><kbd>/</kbd></div>
+            <div class="grow"></div><span class="muted sm" id="factCount"></span>
+          </div>
+          <div class="table-wrap">
+            <table class="tbl"><thead><tr><th style="width:36px"></th><th>范围</th><th>类型</th><th>内容</th><th>来源</th><th>时间</th>
+              <th class="need-operator"></th></tr></thead>
+              <tbody id="factRows"><tr><td colspan="7" class="empty-row">加载中…</td></tr></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 Flag -->
+      <section id="flags" class="view">
+        <div class="page-head"><span class="idx">05</span><h1>Flag</h1><span class="sub" id="flagSub"></span>
+          <div class="actions">
+            <button class="btn sm" onclick="copyAllFlags()"><svg class="ic sm"><use href="#i-copy"/></svg>复制全部</button>
+            <a class="btn sm" href="/api/export/flags.csv"><svg class="ic sm"><use href="#i-download"/></svg>导出 CSV</a>
+            <span class="wu-export"><span class="muted sm">导出题解</span><span class="seg nt"><a href="/api/export/writeups-zh.md" title="中文">中</a><a href="/api/export/writeups-en.md" title="English">EN</a><a href="/api/export/writeups-ja.md" title="日本語">日</a><a href="/api/export/writeups-ko.md" title="한국어">한</a></span></span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table class="tbl"><thead><tr><th>#</th><th>题目</th><th>题型</th><th class="num">分值</th><th>Flag</th><th>解出者</th><th class="num">花费</th><th>题解</th></tr></thead>
+              <tbody id="flagRows"><tr><td colspan="8" class="empty-row">暂无</td></tr></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 模型战绩 -->
+      <section id="models" class="view">
+        <div class="page-head"><span class="idx">06</span><h1>模型战绩</h1>
+          <span class="sub">按每次解题会话统计（人工停止/中止、别人已解的不计入）· 花费按模型单价估算</span>
+          <div class="actions"><select id="statSince" onchange="loadModelStats()">
+            <option value="0">全部时间</option><option value="24">最近 24 小时</option><option value="168">最近 7 天</option></select></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>排行</h2><span class="sub">按解出数排序</span></div>
+          <div class="table-wrap">
+            <table class="tbl"><thead><tr><th class="num" style="width:44px">名次</th><th>模型</th><th class="num">解出 / 尝试</th><th>解出率</th>
+              <th class="num">花费</th><th class="num">每解花费</th><th class="num">平均耗时</th></tr></thead>
+              <tbody id="modelBoard"><tr><td colspan="7" class="empty-row">暂无数据，跑过题之后这里会出现统计</td></tr></tbody></table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>模型 × 题型解出率</h2><span class="sub">格子里是解出率和尝试次数，颜色越深解出率越高</span>
+            <div class="end heat-scale" id="heatScale"></div></div>
+          <div class="heat" id="heat"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>按战绩推荐模型</h2><span class="sub" id="recMode"></span></div>
+          <div class="form">
+            <div class="row">
+              <div class="f"><label>推荐依据</label><select id="recGoal" onchange="loadRecommend()">
+                <option value="rate">解出率优先</option><option value="value">性价比优先（需要填模型单价）</option></select></div>
+              <div class="f"><label>至少尝试几次才参与推荐</label><input id="recMin" type="number" min="1" value="3" onchange="loadRecommend()"></div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="tbl"><thead><tr><th>题型</th><th>推荐模型</th><th class="num">尝试</th><th class="num">解出率</th><th class="num">每次花费</th><th>当前路由</th></tr></thead>
+              <tbody id="recRows"></tbody></table>
+          </div>
+          <div class="form need-admin" style="padding-top:12px"><button class="btn sm" onclick="applyRecommend()">把推荐写进「按题型指定」路由</button></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>明细</h2><span class="sub">模型 × 题型的全部指标</span></div>
+          <div class="table-wrap">
+            <table class="tbl"><thead><tr><th>模型</th><th>题型</th><th class="num">尝试</th><th class="num">解出</th><th>解出率</th>
+              <th class="num">平均步数</th><th class="num">平均耗时</th><th class="num">Token</th><th class="num">花费</th><th class="num">每解花费</th><th class="num">放弃</th></tr></thead>
+              <tbody id="modelRows"><tr><td colspan="11" class="empty-row">暂无数据，跑过题之后这里会出现统计</td></tr></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07 题型指南 -->
+      <section id="skills" class="view">
+        <div class="page-head"><span class="idx">07</span><h1>题型指南</h1>
+          <span class="sub">开打时会把对应题型的指南放进 agent 的提示里；改完下一次开打就生效</span></div>
+        <div class="panel">
+          <div class="guide">
+            <nav class="guide-list" id="skillTabs"></nav>
+            <div class="guide-edit">
+              <div class="ge-head"><b class="mono" id="skillName"></b><span class="muted sm" id="skillSrc"></span><div class="grow"></div>
+                <span class="inline need-admin"><button class="btn sm" onclick="resetSkill()">恢复内置</button>
+                  <button class="btn sm primary" onclick="saveSkill()">保存</button></span></div>
+              <textarea id="skillText" class="mono" spellcheck="false"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 08 团队 -->
+      <section id="team" class="view">
+        <div class="page-head"><span class="idx">08</span><h1>团队</h1><span class="sub" id="acctMode"></span></div>
+        <div class="panel">
+          <div class="panel-head"><h2>账号</h2></div>
+          <div class="form" id="acctFirst" style="display:none">
+            <p class="hint-line" style="margin:0 0 14px">现在是单人模式：打开页面的人都能操作。创建第一个管理员后启用登录，之后每个人用自己的账号，分只读（viewer）/ 可操作（operator）/ 管理员（admin）三种角色，所有操作都会记录。</p>
+            <div class="row">
+              <div class="f"><label>管理员用户名</label><input id="firstUser" autocomplete="off"></div>
+              <div class="f"><label>密码（至少 8 位）</label><input id="firstPass" type="password" autocomplete="new-password"></div>
+            </div>
+            <button class="btn primary" onclick="enableAccounts()">创建管理员并启用登录</button>
+          </div>
+          <div id="acctList" style="display:none">
+            <div class="table-wrap">
+              <table class="tbl"><thead><tr><th>用户名</th><th>角色</th><th>状态</th><th>创建时间</th><th></th></tr></thead>
+                <tbody id="userRows"></tbody></table>
+            </div>
+            <div class="form" style="border-top:1px solid var(--line)">
+              <div class="row" style="align-items:flex-end">
+                <div class="f"><label>新账号用户名</label><input id="nuName" autocomplete="off"></div>
+                <div class="f"><label>初始密码（至少 8 位）</label><input id="nuPass" type="password" autocomplete="new-password"></div>
+                <div class="f"><label>角色</label><select id="nuRole"><option value="viewer">只读 viewer</option>
+                  <option value="operator">可操作 operator</option><option value="admin">管理员 admin</option></select></div>
+                <div class="f" style="flex:0 0 auto"><button class="btn" onclick="addUser()"><svg class="ic sm"><use href="#i-plus"/></svg>添加账号</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>操作记录</h2><span class="sub">所有写操作（含登录、审批、配置修改）都会记一条</span>
+            <div class="end"><div class="search"><svg class="ic sm"><use href="#i-search"/></svg><input id="auditUser" placeholder="按用户名筛选" oninput="loadAudit()"></div></div></div>
+          <div class="table-wrap">
+            <table class="tbl"><thead><tr><th>时间</th><th>用户</th><th>来源 IP</th><th>操作</th><th>结果</th><th>说明</th></tr></thead>
+              <tbody id="auditRows"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 09 配置 -->
+      <section id="config" class="view">
+        <div class="page-head"><span class="idx">09</span><h1>配置</h1><span class="sub">当前比赛工作区的设置，改完点底部「保存配置」</span></div>
+        <div class="cfg">
+          <nav class="cfg-nav" id="cfgNav">
+            <a data-s="cfg-models">模型库</a><a data-s="cfg-routing">路由</a><a data-s="cfg-platforms">平台连接</a>
+            <a data-s="cfg-strategy">解题策略</a><a data-s="cfg-time">时间与预算</a><a data-s="cfg-sync">平台同步</a><a data-s="cfg-writeup">题解</a>
+            <a data-s="cfg-notify">推送通知</a><a data-s="cfg-sandbox">命令沙箱</a><a data-s="cfg-security">安全</a>
+            <a data-s="cfg-data">记录与导出</a><a data-s="cfg-ws">比赛工作区</a>
+          </nav>
+          <div class="cfg-body" id="cfgBody">
+            <div class="panel" id="cfg-models">
+              <div class="panel-head"><h2>模型库</h2><span class="sub">可添加任意多个模型，各用不同供应商 / Key；也可以接入本机的 Claude Code / Codex CLI</span>
+                <div class="end"><button class="btn xs" type="button" data-nosave onclick="detectAgents(this)">检测本机 agent</button></div></div>
+              <div class="form">
+                <div class="agent-detect" id="agentDetect" hidden></div>
+                <div id="profileList"></div>
+                <div class="prow-actions"><button class="btn sm" onclick="addProfile()"><svg class="ic sm"><use href="#i-plus"/></svg>添加模型</button>
+                  <button class="btn sm" onclick="addProfile({kind: 'agent', agent: 'claude-code'})"><svg class="ic sm"><use href="#i-plus"/></svg>添加外部 agent</button></div>
+              </div>
+            </div>
+            <div class="panel" id="cfg-routing">
+              <div class="panel-head"><h2>路由</h2><span class="sub">哪道题用哪个模型 · 优先级：单题 &gt; 按战绩自动 &gt; 题型 &gt; 默认</span></div>
+              <div class="form">
+                <div class="row">
+                  <div class="f"><label>解题默认模型 (Solver)</label><select id="r_solver"></select></div>
+                  <div class="f"><label>分类模型 (Triage，便宜/快)</label><select id="r_triage"><option value="">（复用 Solver）</option></select></div>
+                  <div class="f"><label>题解模型 (Writeup)</label><select id="r_writeup"><option value="">（复用 Solver）</option></select></div>
+                </div>
+                <div class="row">
+                  <div class="f"><label>规划模型 (Planner，给增援分方向)</label><select id="r_planner"><option value="">（复用分类模型）</option></select></div>
+                  <div class="f"><label>审查模型 (Reviewer，看在打的会话)</label><select id="r_reviewer"><option value="">（复用分类模型）</option></select></div>
+                </div>
+                <span class="sec-label">按题型指定（留空=用默认）</span>
+                <div class="cat-grid" id="r_cats"></div>
+                <span class="sec-label" style="margin-top:16px">故障转移池（勾选的模型按顺序作备用；也用于增援难题时换模型）</span>
+                <div class="pool" id="r_pool"></div>
+                <div class="row" style="margin-top:14px">
+                  <div class="f"><label>按战绩选模型</label><select id="r_auto">
+                    <option value="off">关闭</option><option value="suggest">只在「模型战绩」页给建议</option>
+                    <option value="auto">自动（按战绩决定每个题型用哪个模型）</option></select></div>
+                  <div class="f"><label>依据</label><select id="r_goal"><option value="rate">解出率优先</option><option value="value">性价比优先</option></select></div>
+                  <div class="f"><label>至少尝试几次才参与</label><input id="r_min" type="number" min="1"></div>
+                </div>
+              </div>
+            </div>
+            <div class="panel" id="cfg-platforms">
+              <div class="panel-head"><h2>CTF 平台连接</h2><span class="sub">多平台 / 自定义 · 只需 Cookie + 网址即可拉题与自动提交</span></div>
+              <div class="form">
+                <div id="platformList"></div>
+                <button class="btn sm" onclick="addPlatform()"><svg class="ic sm"><use href="#i-plus"/></svg>添加平台</button>
+              </div>
+            </div>
+            <div class="panel" id="cfg-strategy"><div class="panel-head"><h2>解题策略</h2></div><div class="form">
+              <div class="row">
+                <div class="f"><label>并发 worker 数</label><input id="w_conc" type="number"></div>
+                <div class="f"><label>单题最大步数</label><input id="w_steps" type="number"></div>
+                <div class="f"><label>单命令超时 (s)</label><input id="w_to" type="number"></div>
+                <div class="f"><label>命令 shell</label><select id="w_shell"></select></div>
+              </div>
+              <div class="row">
+                <div class="f"><label>空闲时增援</label><select id="w_reinf"><option value="true">开</option><option value="false">关</option></select></div>
+                <div class="f"><label>打了多久没出就增援（分钟，0=不按时间）</label><input id="w_rmin" type="number" min="0"></div>
+                <div class="f"><label>失败几次就增援（0=不按失败）</label><input id="w_rfail" type="number" min="0"></div>
+                <div class="f"><label>增援 / 重试时分配不同方向</label><select id="w_rdir"><option value="true">开</option><option value="false">关</option></select></div>
+              </div>
+              <div class="row">
+                <div class="f"><label>审查在打的会话</label><select id="w_review"><option value="true">开</option><option value="false">关</option></select></div>
+                <div class="f"><label>开打多久后开始审查（分钟）</label><input id="w_rvafter" type="number" min="0" step="1"></div>
+                <div class="f"><label>同一会话审查间隔（分钟）</label><input id="w_rvint" type="number" min="1" step="1"></div>
+                <div class="f"><label>至少走了多少步才审查</label><input id="w_rvsteps" type="number" min="0"></div>
+              </div>
+              <p class="hint-line" style="margin:-4px 0 14px">分方向：增援或重打一道题前，先让规划模型根据队友正在做的和已经排除的，分一个不重复的方向。审查：定期看一眼在打的会话，原地打转时发换方向的建议（只给建议，不会强行中止）。两者用「路由」里的规划 / 审查模型，花费计入整场花费。</p>
+              <div class="row">
+                <div class="f"><label>单题预算 (美元，0=不限)</label><input id="w_budget" type="number" step="0.1" min="0"></div>
+                <div class="f"><label>对话历史上限 (token)</label><input id="w_hist" type="number" min="2000" step="1000"></div>
+                <div class="f"><label>领题参考平台分值和解出队伍数</label><select id="w_points"><option value="true">开</option><option value="false">关</option></select></div>
+                <div class="f"><label>自动解压 zip / tar 附件</label><select id="w_extract"><option value="true">开</option><option value="false">关</option></select></div>
+              </div>
+              <div class="f"><label>Flag 识别正则</label><input id="f_regex" class="mono"></div>
+              <p class="hint-line" id="envInfo"></p>
+            </div></div>
+            <div class="panel" id="cfg-time"><div class="panel-head"><h2>比赛时间与整场预算</h2>
+              <span class="sub">到点或花费到上限会自动停止；结束前进入冲刺：不再开打没碰过的难题，所有在打的题都可以增援</span></div>
+              <div class="form"><div class="row">
+                <div class="f"><label>比赛结束时间（留空=不设）</label><input id="w_end" type="datetime-local"></div>
+                <div class="f"><label>冲刺阶段（结束前多少分钟）</label><input id="w_endgame" type="number" min="0"></div>
+                <div class="f"><label>整场预算 (美元，0=不限)</label><input id="w_total" type="number" step="0.5" min="0"></div>
+              </div></div>
+            </div>
+            <div class="panel" id="cfg-sync"><div class="panel-head"><h2>平台自动同步</h2>
+              <span class="sub">运行中定时：新题自动入库 · 队友已解自动停 · 平台新提示推给在打的 agent</span></div>
+              <div class="form">
+                <div class="row">
+                  <div class="f"><label>启用</label><select id="s_enabled"><option value="false">关</option><option value="true">开</option></select></div>
+                  <div class="f"><label>间隔 (秒，≥30)</label><input id="s_interval" type="number" min="30"></div>
+                  <div class="f"><label>每轮额外查看几道题的详情（0=全部）</label><input id="s_detail" type="number" min="0"></div>
+                </div>
+                <label class="check"><input type="checkbox" id="s_auto"> 自动导入平台新题</label>
+                <div class="prow-actions"><button class="btn sm" onclick="syncNow()"><svg class="ic sm"><use href="#i-refresh"/></svg>立即同步一次</button>
+                  <span class="muted sm" id="lastSync"></span></div>
+              </div>
+            </div>
+            <div class="panel" id="cfg-writeup"><div class="panel-head"><h2>题解</h2>
+              <span class="sub">解出后按解题记录整理成 Markdown 题解，可在题目详情的「题解」页查看、重新生成、编辑、下载</span></div>
+              <div class="form">
+                <label class="check"><input type="checkbox" id="wu_auto"> 解出后自动生成题解</label>
+                <span class="sec-label">自动生成哪些语言</span>
+                <div class="inline wrap nt" id="wu_langs"><label class="check"><input type="checkbox" value="zh"> 中文</label><label class="check"><input type="checkbox" value="en"> English</label><label class="check"><input type="checkbox" value="ja"> 日本語</label><label class="check"><input type="checkbox" value="ko"> 한국어</label></div>
+                <p class="hint-line">用「路由」里的题解模型（没指定就用解题默认模型）。花费计入整场花费；到了整场预算就不再自动生成，手动生成不受影响。</p>
+                <span class="sec-label">导出全部题解（Markdown）</span>
+                <div class="inline wrap nt"><a class="btn sm" href="/api/export/writeups-zh.md"><svg class="ic sm"><use href="#i-download"/></svg>中文</a><a class="btn sm" href="/api/export/writeups-en.md"><svg class="ic sm"><use href="#i-download"/></svg>English</a><a class="btn sm" href="/api/export/writeups-ja.md"><svg class="ic sm"><use href="#i-download"/></svg>日本語</a><a class="btn sm" href="/api/export/writeups-ko.md"><svg class="ic sm"><use href="#i-download"/></svg>한국어</a></div>
+              </div>
+            </div>
+            <div class="panel" id="cfg-notify">
+              <div class="panel-head"><h2>推送通知</h2><span class="sub">飞书 / 钉钉 / 企业微信 / Telegram / Slack / Discord / Bark / Server酱 / Webhook</span></div>
+              <div class="form">
+                <div id="notifyList"></div>
+                <button class="btn sm" onclick="addNotify()"><svg class="ic sm"><use href="#i-plus"/></svg>添加推送渠道</button>
+              </div>
+            </div>
+            <div class="panel" id="cfg-sandbox"><div class="panel-head"><h2>命令沙箱</h2>
+              <span class="sub">开启后每次解题尝试一个 Docker 容器，命令都在容器里执行，和这台电脑隔离</span></div>
+              <div class="form">
+                <div class="row">
+                  <div class="f"><label>模式</label><select id="sb_mode"><option value="off">关（命令直接在本机执行）</option><option value="docker">Docker 沙箱</option></select></div>
+                  <div class="f"><label>镜像</label><input id="sb_image" class="mono" placeholder="hawflag:latest"></div>
+                  <div class="f"><label>网络</label><select id="sb_network"><option value="full">不限</option>
+                    <option value="target">只能连题目目标</option><option value="none">断网</option></select></div>
+                </div>
+                <div class="row">
+                  <div class="f"><label>执行用户（可选）</label><input id="sb_user" class="mono" placeholder="留空=镜像默认用户"></div>
+                  <div class="f"><label>CPU</label><input id="sb_cpus" class="mono" placeholder="2"></div>
+                  <div class="f"><label>内存</label><input id="sb_memory" class="mono" placeholder="2g"></div>
+                  <div class="f"><label>最大进程数</label><input id="sb_pids" type="number" min="32"></div>
+                  <div class="f"><label>docker 命令</label><input id="sb_docker" class="mono" placeholder="docker"></div>
+                </div>
+                <p class="hint-line">镜像用项目自带的 Dockerfile 构建：<code>docker build -t hawflag .</code>（自带常用工具和非 root 用户 ctf）。</p>
+                <div class="prow-actions"><button class="btn sm" onclick="checkSandbox()">检测 Docker</button>
+                  <button class="btn sm" onclick="cleanupSandbox()">清理残留容器</button>
+                  <span class="muted sm" id="sbStatus"></span></div>
+              </div>
+            </div>
+            <div class="panel" id="cfg-security"><div class="panel-head"><h2>安全</h2></div>
+              <div class="form">
+                <div class="row">
+                  <div class="f"><label>高风险命令审批</label><select id="sec_approval">
+                    <option value="local">命令直接在本机执行时审批</option><option value="always">总是审批（沙箱里也审批）</option>
+                    <option value="off">关闭</option></select></div>
+                  <div class="f"><label>等待批准多久算拒绝（秒）</label><input id="sec_timeout" type="number" min="10"></div>
+                  <div class="f"><label>提示注入提醒</label><select id="sec_inject"><option value="true">开</option><option value="false">关</option></select></div>
+                </div>
+                <details><summary>内置审批规则</summary><ul class="sm muted" id="secBuiltin"></ul></details>
+                <div class="f"><label>额外规则（每行一条：正则  # 说明）</label>
+                  <textarea id="sec_rules" rows="3" class="mono" placeholder="\bnmap\b.*-sS  # 需要 root 的扫描"></textarea></div>
+                <div class="row">
+                  <div class="f"><label>密钥存储</label><div class="inline"><span id="secBackend" class="muted sm"></span>
+                    <select id="secTarget"><option value="db">本地数据库</option><option value="keyring">系统钥匙串</option></select>
+                    <button class="btn sm" onclick="switchSecrets()">切换并迁移</button></div></div>
+                  <div class="f"><label>监控指标 token（Prometheus 抓取 /metrics 用）</label><div class="inline">
+                    <span id="metricsState" class="muted sm"></span>
+                    <button class="btn sm" onclick="metricsToken('regenerate')">生成新 token</button>
+                    <button class="btn sm" onclick="metricsToken('clear')">清除</button></div>
+                    <code id="metricsTok" class="sm" style="display:none"></code></div>
+                </div>
+              </div>
+            </div>
+            <div class="panel" id="cfg-data"><div class="panel-head"><h2>活动记录保留与数据导出</h2></div>
+              <div class="form">
+                <div class="row">
+                  <div class="f"><label>最多保留条数（0=不限）</label><input id="w_evrows" type="number" min="0"></div>
+                  <div class="f"><label>最多保留天数（0=不限）</label><input id="w_evdays" type="number" min="0"></div>
+                </div>
+                <span class="sec-label">导出</span>
+                <div class="inline wrap">
+                  <a class="btn sm" href="/api/export/all.json"><svg class="ic sm"><use href="#i-download"/></svg>全部（JSON）</a>
+                  <a class="btn sm" href="/api/export/challenges.csv">题目</a>
+                  <a class="btn sm" href="/api/export/attempts.csv">尝试记录</a>
+                  <a class="btn sm" href="/api/export/flags.csv">Flag</a>
+                  <a class="btn sm" href="/api/export/submissions.csv">提交记录</a>
+                  <a class="btn sm" href="/api/export/facts.csv">线索</a>
+                </div>
+              </div>
+            </div>
+            <div class="panel" id="cfg-ws"><div class="panel-head"><h2>比赛工作区</h2><span class="sub">每场比赛的题目、记录、战绩分开存放；可在顶栏切换</span></div>
+              <div class="form"><div id="wsList"></div>
+                <button class="btn sm" onclick="newWorkspace()"><svg class="ic sm"><use href="#i-plus"/></svg>新建比赛</button></div>
+            </div>
+            <div class="savebar" id="saveBar">
+              <span class="state"><i></i><span id="saveState">没有未保存的修改</span></span>
+              <div class="end"><button class="btn sm" onclick="discardConfig()">放弃修改</button>
+                <button class="btn sm primary" onclick="saveConfig()">保存配置</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<template id="profileTpl">
+  <div class="prow" data-kind="llm" data-agent="claude-code" data-perm="workdir">
+    <div class="prow-head"><span class="pt p_title"></span><span class="tag p_tag"></span>
+      <div class="seg p_kind"><button type="button" data-k="llm">模型 API</button><button type="button" data-k="agent">外部 agent</button></div>
+      <div class="end"><button class="btn xs" onclick="testProfile(this)">测试连接</button>
+        <button class="btn xs danger icon" title="删除" onclick="removeProfile(this)"><svg class="ic sm"><use href="#i-trash"/></svg></button></div></div>
+    <div class="row">
+      <div class="f"><label>名称 (唯一)</label><input class="p_id mono"></div>
+      <div class="f llm-only"><label>供应商</label><select class="p_prov"></select></div>
+      <div class="f llm-only" style="flex:2 1 280px"><label>Base URL</label><input class="p_base mono"></div>
+      <div class="f agent-only"><label>Agent</label><select class="p_agent nt">
+        <option value="claude-code">Claude Code</option><option value="codex">Codex CLI</option></select></div>
+      <div class="f agent-only" style="flex:2 1 280px"><label>命令路径（留空=在 PATH 里找）</label><input class="p_cmd mono" autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div class="row llm-only">
+      <div class="f" style="flex:2 1 300px"><label>Model</label>
+        <div class="pick"><input class="p_model mono" autocomplete="off" spellcheck="false">
+          <select class="p_pick mono" hidden title="从接口返回的模型里选"></select>
+          <button class="btn xs p_fetch" type="button" onclick="fetchModels(this)" title="调用接口的 /models 获取可用模型">获取列表</button></div>
+        <datalist class="p_list"></datalist></div>
+      <div class="f"><label>API Key</label><input class="p_key" type="password" placeholder="API Key"></div>
+      <div class="f"><label>参数模式</label><select class="p_style">
+        <option value="auto">自动识别</option><option value="standard">普通模型</option>
+        <option value="reasoning" title="用 max_completion_tokens、不传 temperature">推理模型（o 系列等）</option></select></div>
+    </div>
+    <div class="row agent-only">
+      <div class="f"><label>模型（可选，留空=CLI 默认）</label><input class="p_amodel mono" autocomplete="off" spellcheck="false"></div>
+      <div class="f"><label>API Key（可选）</label><input class="p_akey" type="password" placeholder="留空 = 使用 CLI 自己的登录" autocomplete="new-password"></div>
+      <div class="f" style="flex:2 1 260px"><label>额外命令行参数</label><input class="p_args mono" autocomplete="off" spellcheck="false" placeholder="--add-dir /opt/tools"></div>
+    </div>
+    <div class="row agent-only">
+      <div class="f"><label>单次尝试超时（分钟）</label><input class="p_tmo" type="number" min="1" max="1440" step="1" placeholder="30"></div>
+      <div class="f claude-only"><label>单次尝试预算 (美元，0=不限)</label><input class="p_abudget" type="number" min="0" step="0.5" placeholder="0"></div>
+      <div class="f" style="flex:2 1 300px"><label>权限</label><select class="p_perm">
+        <option value="workdir">自动接受工作目录内的编辑，允许执行命令</option>
+        <option value="bypass">跳过所有权限确认</option></select></div>
+    </div>
+    <p class="alert-line bad agent-only bypass-warn">跳过所有权限确认：agent 能以你的系统用户身份做任何事（读写任意文件、联网、执行任意命令），除非勾选下面的「在命令沙箱容器里运行」。</p>
+    <label class="check agent-only"><input type="checkbox" class="p_insb"> 在命令沙箱容器里运行</label>
+    <p class="hint-line agent-only">需要「配置 → 命令沙箱」选 Docker、网络为「不限（full）」，并且镜像里装了这个 CLI；容器里没有本机的登录状态，所以要填 API Key。</p>
+    <div class="row price-row">
+      <div class="f price-f"><label>输入单价 ($/百万 token)</label><input class="p_pin" type="number" step="0.01" min="0" placeholder="0=不计费"></div>
+      <div class="f price-f"><label>输出单价 ($/百万 token)</label><input class="p_pout" type="number" step="0.01" min="0" placeholder="0=不计费"></div>
+      <div class="f llm-only"><label title="工具参数经常被截断时调大">最大输出 token</label><input class="p_maxtok" type="number" min="256" step="256" placeholder="4096"></div>
+      <div class="f llm-only"><label>最大并发（0=不限）</label><input class="p_conc" type="number" min="0" placeholder="0"></div>
+    </div>
+    <p class="hint-line agent-only codex-only">Codex 不报告花费：按这里的单价和 token 数估算（0=不计费）。</p>
+    <label class="check llm-only"><input type="checkbox" class="p_vision"> 支持视觉（view_image）</label>
+    <p class="hint-line agent-only agent-sec">安全提示：「工作目录」模式下 agent 的 shell 命令并不限制在工作目录里（Claude Code 的 Bash 能以你的用户身份运行任意命令；Codex 只把写入限制在工作目录）。需要隔离就勾选「在命令沙箱容器里运行」。</p>
+  </div>
+</template>
+
+<template id="platformTpl">
+  <div class="prow platrow">
+    <div class="prow-head"><span class="pt pl_title"></span><span class="tag pl_tag"></span>
+      <div class="end"><button class="btn xs" onclick="testPlatform(this)">测试连接</button>
+        <button class="btn xs danger icon" title="删除" onclick="removePlatform(this)"><svg class="ic sm"><use href="#i-trash"/></svg></button></div></div>
+    <div class="row">
+      <div class="f"><label>名称 (唯一)</label><input class="pl_id mono"></div>
+      <div class="f"><label>平台类型</label><select class="pl_type"></select></div>
+      <div class="f" style="flex:2 1 280px"><label>平台网址 (Base URL)</label><input class="pl_base mono" placeholder="https://ctf.example.com"></div>
+    </div>
+    <div class="f pl_f_cookie"><label>Cookie（从浏览器 devtools 复制整条）</label><input class="pl_cookie" type="password" placeholder="留空=不改"></div>
+    <div class="f pl_f_token"><label>Token（可选，CTFd Access Token）</label><input class="pl_token" type="password" placeholder="留空=不改"></div>
+    <div class="f pl_f_game_id"><label>game_id（GZCTF 比赛 id）</label><input class="pl_game mono"></div>
+    <div class="f pl_f_config"><label>自定义接口映射 (JSON，可空=按 CTFd 形状)</label><textarea class="pl_config mono" rows="3" placeholder='{"list_path":"/api/v1/challenges"}'></textarea></div>
+    <div class="row">
+      <div class="f"><label>提交最小间隔（秒，0=不限；避免触发平台限流）</label><input class="pl_interval" type="number" min="0" step="1" placeholder="6"></div>
+      <div class="f"><label>单个附件大小上限（MB）</label><input class="pl_maxdl" type="number" min="1" placeholder="512"></div>
+    </div>
+    <p class="hint-line pl_hint"></p>
+  </div>
+</template>
+
+<template id="notifyTpl">
+  <div class="prow nrow">
+    <div class="prow-head"><span class="pt n_title"></span><span class="tag n_tag"></span>
+      <div class="end"><label class="check" style="margin:0 6px 0 0"><input type="checkbox" class="n_enabled" checked> 启用</label>
+        <button class="btn xs" onclick="testNotify(this)">发送测试</button>
+        <button class="btn xs danger icon" title="删除" onclick="this.closest('.nrow').remove(); markDirty()"><svg class="ic sm"><use href="#i-trash"/></svg></button></div></div>
+    <div class="row">
+      <div class="f"><label>名称 (唯一)</label><input class="n_id mono"></div>
+      <div class="f"><label>类型</label><select class="n_type"></select></div>
+      <div class="f n_f_url" style="flex:2 1 280px"><label>Webhook / 接口地址</label><input class="n_url" type="password" placeholder="留空=不改"></div>
+    </div>
+    <div class="row">
+      <div class="f n_f_secret"><label>签名密钥 (可选)</label><input class="n_secret" type="password" placeholder="留空=不改"></div>
+      <div class="f n_f_bot_token"><label>Bot Token</label><input class="n_bot" type="password" placeholder="留空=不改"></div>
+      <div class="f n_f_chat_id"><label>chat_id</label><input class="n_chat mono"></div>
+    </div>
+    <span class="sec-label">推送哪些事件</span>
+    <div class="pool n_events"></div>
+    <label class="check" style="margin-top:10px"><input type="checkbox" class="n_flag" checked> 消息里带上 flag</label>
+    <label class="check n_f_inbound"><input type="checkbox" class="n_inbound"> 接收回复：回复推送消息 = 给那道题的 agent 发提示（另支持 /hint /status /approve /deny）</label>
+    <p class="hint-line n_inbound_hint"></p>
+    <p class="hint-line n_hint"></p>
+  </div>
+</template>
+
+<!-- 单题详情（右侧抽屉） -->
+<div id="drawer" class="drawer" aria-hidden="true">
+  <div class="scrim" onclick="closeDrawer()"></div>
+  <aside class="dpanel" id="drawerPanel" role="dialog" aria-modal="true"></aside>
+</div>
+<!-- 快速跳转 -->
+<div id="palette" class="palette" onclick="if(event.target===this)closePalette()">
+  <div class="pal-box">
+    <div class="pal-in"><svg class="ic"><use href="#i-search"/></svg>
+      <input id="palInput" placeholder="跳转到页面、题目，或执行操作…" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
+    <div class="pal-list" id="palList"></div>
+    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 执行</span><span><kbd>1</kbd>–<kbd>9</kbd> 切换页面</span><span><kbd>/</kbd> 搜索</span><span><kbd>?</kbd> 快捷键</span></div>
+  </div>
+</div>
+<!-- 确认 / 输入对话框 -->
+<div id="dlg" class="dlg"></div>
+<div id="toasts" class="toasts"></div>
+
+<script src="/static/i18n-en.js"></script>
+<script src="/static/i18n-ja.js"></script>
+<script src="/static/i18n-ko.js"></script>
+<script src="/static/i18n.js"></script>
+<script src="/static/markdown.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

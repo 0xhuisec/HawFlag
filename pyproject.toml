@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hawflag"
+version = "0.1.0"
+description = "多 agent 协同的 CTF 自动化解题框架（并行解题 · 多模型路由 · 多平台对接）"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "AGPL-3.0-or-later" }
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "openai>=1.40.0",
+    "pyyaml>=6.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.30.0",   # Windows 下默认用 Proactor 事件循环（支持子进程）
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "httpx>=0.24"]
+vision = ["Pillow>=9.0"]   # view_image 自动把 BMP/TIFF 等转成 PNG
+keyring = ["keyring>=24"]  # 密钥存进系统钥匙串
+
+[project.scripts]
+hawflag = "ctfswarm.cli:main"
+ctf-swarm = "ctfswarm.cli:main"     # 改名前的命令，保留兼容
+
+[tool.setuptools]
+packages = [
+    "ctfswarm",
+    "ctfswarm.agents",
+    "ctfswarm.tools",
+    "ctfswarm.skills",
+    "ctfswarm.platforms",
+]
+
+[tool.setuptools.package-data]
+# 前端页面与内置题型指南随包安装：非 editable 安装（pip install .）后 serve 也能找到
+ctfswarm = ["web/*", "skills/builtin/*/SKILL.md"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
