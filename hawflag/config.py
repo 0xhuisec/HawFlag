@@ -220,6 +220,8 @@ class SwarmConfig:
     events_max_rows: int = 200000   # 活动记录最多保留多少条（0=不限）
     events_max_days: float = 0      # 活动记录最多保留多少天（0=不限）
     reinforce_directions: bool = True       # 增援 / 重试开打前先用便宜模型分配一个和队友不同的方向
+    agent_failover: bool = True             # 外部 agent 不可用 / 反复异常时，这道题转给模型库里的 LLM 接着打
+    reinforce_max: int = 2                  # 同一道题最多同时有几个 worker 在打（含增援）
     reviewer_enabled: bool = True           # 定期审查在打的会话，打转时发换方向建议
     review_after_minutes: float = 8.0       # 会话开打满这么久才审查
     review_interval_minutes: float = 6.0    # 同一会话两次审查的最短间隔
@@ -298,6 +300,7 @@ class Config:
     sync: SyncConfig = field(default_factory=SyncConfig)
     security: SecurityConfig = field(default_factory=SecurityConfig)
     sandbox: SandboxConfig = field(default_factory=SandboxConfig)
+    vps: "VpsConfig" = field(default_factory=lambda: __import__("hawflag.vps", fromlist=["VpsConfig"]).VpsConfig())
     notify: list = field(default_factory=list)   # 推送渠道配置 list[dict]，见 notify.py
     writeup: WriteupConfig = field(default_factory=WriteupConfig)
 
@@ -320,6 +323,8 @@ class Config:
             challenge_budget_usd=float(swarm_d.get("challenge_budget_usd", 0.0)),
             reinforce=bool(swarm_d.get("reinforce", True)),
             reinforce_directions=bool(swarm_d.get("reinforce_directions", True)),
+            agent_failover=bool(swarm_d.get("agent_failover", True)),
+            reinforce_max=max(1, min(8, int(swarm_d.get("reinforce_max", 2) or 2))),
             reviewer_enabled=bool(swarm_d.get("reviewer_enabled", True)),
             review_after_minutes=float(swarm_d.get("review_after_minutes", 8)),
             review_interval_minutes=float(swarm_d.get("review_interval_minutes", 6)),

@@ -709,6 +709,21 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
         agent_detect_cache["v"] = (now, out)
         return out
 
+    @app.get("/api/agents/models")
+    async def agent_models(agent: str = "claude-code", profile_id: str = ""):
+        """外部 agent 可选的模型：常见选项 + 从 CLI --help 里尽力补捞的。给页面做下拉。"""
+        agent = agent if agent in ("claude-code", "codex") else "claude-code"
+        command = ""
+        if profile_id:
+            prof = (await webconfig.build_models(bb)).get(profile_id)
+            if prof is not None and prof.is_agent:
+                agent, command = prof.agent.agent, prof.agent.command
+        try:
+            return {"ok": True, "agent": agent, **await external_agents.detect_agent_models(agent, command)}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": True, "agent": agent, "choices": external_agents.agent_model_choices(agent),
+                    "detected": [], "error": str(e)[:200]}
+
     @app.post("/api/models/list")
     async def model_list(req: Request):
         """获取接口上可用的模型列表（/models）。body.profile = 页面上这一行的当前内容。"""
@@ -783,7 +798,87 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
     # ---- CTF 平台（多平台 / Cookie）----
     @app.get("/api/platforms/types")
     async def platform_types():
-        return PLATFORM_TYPES
+        return await webconfig.platform_type_list(bb, PLATFORM_TYPES)
+
+    # ---- 自动识别平台接口（platforms/detect.py）：后台任务 + 轮询 ----
+    detect_jobs: dict = {}
+
+    async def _run_detect(job: dict, base_url: str, cookie: str, token: str, use_ai: bool, name: str = "",
+                          lang: str = "zh") -> None:
+        from .platforms import detect as pdetect
+        client = None
+        if use_ai:
+            eps = [ep for ep in (await webconfig.build_models(bb)).resolve() if ep.api_key]
+            if eps:
+                client = PooledLLMClient([LLMClient(ep) for ep in eps])
+
+        def on_step(key: str, n: int = 0) -> None:
+            job["steps"].append({"k": key, "n": n})
+
+        det = pdetect.Detector(base_url, cookie, token, client, on_step, lang=lang)
+        outcome: dict = {}
+        try:
+            res = await det.run(use_ai)
+            out = res.public()
+            if res.kind == "generic":
+                host = urlsplit(base_url).netloc
+                # 起名：用户给连接填的名称 > 平台首页标题 > 域名
+                tpl = await webconfig.save_platform_template(bb, name or res.title or host, res.config, host, res.model)
+                out["template"] = webconfig.TEMPLATE_PREFIX + tpl["id"]
+                out["template_name"] = tpl["name"]
+            outcome = {"status": "done", "result": out}
+        except pdetect.DetectError as e:
+            outcome = {"status": "failed", "error": e.code, "detail": e.detail[:400]}
+        except Exception as e:  # noqa: BLE001 - 模型不可用、平台返回了意料之外的东西
+            outcome = {"status": "failed", "error": "error", "detail": str(e)[:400]}
+        finally:
+            # 先记账、再把任务标成结束：页面一看到"结束"，花费就已经在累计里了。失败也花了钱，照样记
+            u = det.usage
+            job["usage"] = {"model": u["model"], "tokens": u["prompt_tokens"] + u["completion_tokens"],
+                            "cost_usd": u["cost_usd"]}
+            try:
+                if u["prompt_tokens"] or u["completion_tokens"]:
+                    await bb.add_aux_cost("detect", 0, u["model"], u["prompt_tokens"], u["completion_tokens"], u["cost_usd"])
+            finally:
+                job.update(outcome or {"status": "failed", "error": "error", "detail": "cancelled"})
+
+    @app.post("/api/platforms/detect")
+    async def platform_detect(req: Request):
+        body = await req.json()
+        base_url = str(body.get("base_url") or "").strip().rstrip("/")
+        if not re.match(r"^https?://[^/\s]+", base_url):
+            return JSONResponse({"ok": False, "error": "bad_url"}, status_code=400)
+        cookie, token = str(body.get("cookie") or ""), str(body.get("token") or "")
+        # 页面上 Cookie 留空 = 用这条连接已经存着的；只在网址还是同一个站点时才用，免得把它发到别处
+        conn = await _conn(str(body.get("conn_id") or ""))
+        if conn and urlsplit(conn.get("base_url") or "").netloc == urlsplit(base_url).netloc:
+            cookie, token = cookie or conn.get("cookie") or "", token or conn.get("token") or ""
+        if any(j["status"] == "running" for j in detect_jobs.values()):
+            return JSONResponse({"ok": False, "error": "busy"}, status_code=409)
+        for old in sorted(detect_jobs, key=lambda k: detect_jobs[k]["at"])[:-5]:
+            detect_jobs.pop(old, None)
+        jid = secrets.token_hex(8)
+        job = detect_jobs[jid] = {"status": "running", "steps": [], "at": time.time()}
+        task = asyncio.create_task(_run_detect(job, base_url, cookie, token, bool(body.get("use_ai", True)),
+                                               str(body.get("name") or "").strip()[:60], str(body.get("lang") or "zh")))
+        job["task"] = task
+        _note(req, f"自动识别平台接口：{urlsplit(base_url).netloc}")
+        return {"ok": True, "job": jid}
+
+    @app.get("/api/platforms/detect/{jid}")
+    async def platform_detect_status(jid: str):
+        job = detect_jobs.get(jid)
+        if not job:
+            return JSONResponse({"ok": False, "error": "gone"}, status_code=404)
+        return {"ok": True, **{k: v for k, v in job.items() if k != "task"}}
+
+    @app.delete("/api/platforms/templates/{tid}")
+    async def platform_template_delete(tid: str, req: Request):
+        tid = tid[len(webconfig.TEMPLATE_PREFIX):] if tid.startswith(webconfig.TEMPLATE_PREFIX) else tid
+        if not await webconfig.delete_platform_template(bb, tid):
+            return JSONResponse({"ok": False, "error": "没有这个自定义平台"}, status_code=404)
+        _note(req, f"删除自定义平台 {tid}")
+        return {"ok": True}
 
     @app.get("/api/platforms")
     async def list_platforms():
@@ -903,6 +998,20 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
         _note(request, f"清理沙箱容器 {n} 个")
         return {"ok": True, "removed": n}
 
+    # ---- 公网 VPS（vps.py）：解题需要公网出口时用 ----
+    @app.post("/api/vps/test")
+    async def vps_test(request: Request):
+        from .vps import VpsClient
+        cfg = await webconfig.build_vps(bb)
+        if not cfg.host:
+            return {"ok": False, "error": "没填 VPS 主机地址（先保存配置）"}
+        if not cfg.ssh_key:
+            return {"ok": False, "error": "没填私钥（先保存配置）"}
+        kh = os.path.join(os.path.dirname(os.path.abspath(db_path)) or workdir, "vps_known_hosts")
+        ok, msg = await VpsClient(cfg, kh).test()
+        _note(request, f"测试 VPS 连接 {cfg.host}")
+        return {"ok": ok, "message": msg} if ok else {"ok": False, "error": msg}
+
     # ---- 工具库：清单 / 检测 / 安装 / 自定义工具包 ----
     async def _tool_scope():
         sb = await webconfig.build_sandbox(bb)
@@ -1014,6 +1123,67 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
         hid = await bb.add_hint(cid, content[:4000], source="human")
         await bb.add_event("human", "help", f"人工提示：{content[:300]}", cid)
         return {"ok": True, "id": hid, "delivered_live": c.status == Status.RUNNING}
+
+    # ---- 旁路提问（agents/sideask.py）：问旁观的模型"这道题现在什么情况"，不打断正在解题的 agent ----
+    ask_tasks: set = set()
+    ask_pending: dict = {}             # 题目 id -> 正在回答的问题数
+
+    async def _answer_ask(cid: int, question: str, lang: str) -> None:
+        from .agents import sideask
+        try:
+            c = await bb.get_challenge(cid)
+            ep = (await webconfig.build_models(bb)).aux_endpoint("reviewer")
+            if c is None:
+                return
+            if ep is None or not ep.api_key:
+                await bb.add_event("advisor", "answer", "没法回答：还没有带 API Key 的模型（在「配置 → 模型库」里添加）", cid)
+                return
+            client = PooledLLMClient([LLMClient(ep, max_retries=1)])
+            events = await bb.recent_events(challenge_id=cid, limit=400)
+            trace = [e for e in reversed(events) if e.type in sideask.TRACE_TYPES]
+            workers = [w for w in (mgr.swarm.worker_snapshot() if (mgr.running and mgr.swarm) else [])
+                       if w.get("challenge_id") == cid and w.get("state") == "working"]
+            digests = [a for a in await bb.attempts_for(cid, limit=10) if a.digest]
+            try:
+                text = await sideask.answer(client, c, question, trace, await bb.list_findings(cid), digests, workers, lang)
+            finally:
+                if client.session_prompt or client.session_completion:
+                    await bb.add_aux_cost("ask", cid, client.main_model, client.session_prompt,
+                                          client.session_completion, client.session_cost)
+            await bb.add_event("advisor", "answer", text, cid)
+        except Exception as e:  # noqa: BLE001 - 模型超时 / 不可用：告诉提问的人，不影响解题
+            log.warning("旁路提问失败（题目 %s）: %s", cid, e)
+            try:
+                await bb.add_event("advisor", "answer", f"没能回答：{str(e)[:300] or type(e).__name__}", cid)
+            except Exception:  # noqa: BLE001
+                pass
+        finally:
+            ask_pending[cid] = max(0, ask_pending.get(cid, 1) - 1)
+
+    @app.post("/api/challenges/{cid}/ask")
+    async def challenge_ask(cid: int, req: Request):
+        c, err = await _need(cid)
+        if err:
+            return err
+        body = await req.json()
+        question = str(body.get("question", "")).strip()
+        if not question:
+            return JSONResponse({"ok": False, "error": "问题为空"}, status_code=400)
+        if ask_pending.get(cid, 0) >= 3:
+            return JSONResponse({"ok": False, "error": "这道题还有问题在回答中，等一下再问"}, status_code=429)
+        ask_pending[cid] = ask_pending.get(cid, 0) + 1
+        await bb.add_event("human", "ask", question[:1000], cid)
+        task = asyncio.create_task(_answer_ask(cid, question[:1000], str(body.get("lang") or "zh")))
+        ask_tasks.add(task)
+        task.add_done_callback(ask_tasks.discard)
+        _note(req, f"《{c.name}》旁路提问")
+        return {"ok": True}
+
+    @app.get("/api/challenges/{cid}/ask")
+    async def challenge_ask_list(cid: int):
+        evs = await bb.recent_events(challenge_id=cid, limit=2000)
+        rows = [vars(e) for e in reversed(evs) if e.type in ("ask", "answer")][-100:]
+        return {"ok": True, "items": rows, "pending": ask_pending.get(cid, 0)}
 
     # ---- 结构化记忆（每道题的已确认关键信息）：agent 用 remember 写，人也可以在题目详情里加 / 改 / 删 ----
     @app.get("/api/challenges/{cid}/findings")

@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import json
+import urllib.parse
 
 from .base import Platform, PlatformChallenge, SubmitResult, parse_hints, solve_count
 
@@ -115,7 +116,8 @@ class GenericPlatform(Platform):
             jid = str(int(ext_id)) if str(ext_id).isdigit() else json.dumps(str(ext_id))
             body = self._cfg("submit_body").replace("{id}", jid).replace("{flag}", json.dumps(flag)).encode()
         try:
-            code, text = self._request(self._cfg("submit_method"), self._cfg("submit_path"), headers, body)
+            path = self._cfg("submit_path").replace("{id}", urllib.parse.quote(str(ext_id), safe=""))
+            code, text = self._request(self._cfg("submit_method"), path, headers, body)
             if code >= 400:
                 return SubmitResult("error", f"HTTP {code}: {text[:160]}")
             res = json.loads(text) if text.strip() else {}

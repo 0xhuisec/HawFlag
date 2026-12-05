@@ -23,7 +23,7 @@ import tempfile
 import time
 import uuid
 
-from .. import attachments, sysenv, toolbox
+from .. import attachments, sysenv, toolbox, vps
 from ..injection import detect as detect_injection
 from ..llm import LLMUnavailableError
 from ..models import Challenge
@@ -42,6 +42,12 @@ THINK_MAX, CALL_MAX, RESULT_MAX = 800, 400, 800
 DIGEST_MAX = 600
 STDERR_TAIL = 4000
 MIN_RESUME_SECONDS = 60    # 剩余时间不到这么多就不再带提示续一轮
+RESTART_DELAY = 3.0        # 重开前等几秒（API 短暂抽风时别立刻撞上去）
+MAX_RESTARTS = 2           # CLI 中途异常退出后最多重开几次会话（第 1 次续原会话，之后新开）
+RESTART_RESUME = ("上一次运行异常中断了（CLI 进程退出，不是你的问题）。请接着刚才的进度继续解这道题："
+                  "先看一眼工作目录里已有的文件和笔记，不要从头重复已经做过的步骤。")
+RESTART_FRESH = ("\n\n注意：之前有一个会话在解这道题时异常中断了，会话没法续上。工作目录里可能留有它写的脚本、"
+                 "笔记和中间结果，先看一下再决定怎么继续，不要从头重复。")
 SERVER_NAME = "hawflag"
 
 CLAUDE_TOOLS = ("Bash", "Read", "Edit", "MultiEdit", "Write", "Glob", "Grep", "LS", "NotebookEdit", "TodoWrite",
@@ -53,6 +59,12 @@ _KEY_ENV = {"claude-code": "ANTHROPIC_API_KEY", "codex": "OPENAI_API_KEY"}
 _AUTH_PAT = re.compile(r"not logged in|please run /login|/login|invalid api key|invalid x-api-key|authentication|"
                        r"unauthori[sz]ed|\b401\b|credit balance is too low|codex login|please log ?in|"
                        r"api key|missing bearer|quota", re.I)
+# 模型侧的"软失败"：API 报错 / 被安全审查拦下。CLI 常把它打印成一段文字然后正常退出（agent_exit），
+# 不加识别就会被当成"正常没解出"，白白再派同一个 agent 重试。
+_SAFEGUARD_PAT = re.compile(r"safeguards? flagged|stop_reason[\"'\s:]+refusal|real-?time cyber safeguard|"
+                            r"\[(?:cyber|bio|frontier_llm|reasoning_extraction|general_harms)\]", re.I)
+_APIERR_PAT = re.compile(r"API Error:|overloaded_error|rate_limit_error|\b529\b|internal server error|"
+                         r"service unavailable|api_error\b|upstream error", re.I)
 INSTALL_HINT = {"claude-code": "安装：npm install -g @anthropic-ai/claude-code（或官方安装脚本），装好后运行一次 claude 登录",
                 "codex": "安装：npm install -g @openai/codex，装好后运行 codex login"}
 
@@ -160,6 +172,52 @@ async def _run_quick(argv: list, timeout: float, cwd: str = None) -> tuple:
     finally:
         sysenv.release_job(proc)
     return proc.returncode, sysenv.decode_output(out or b"").strip()
+
+
+# 外部 agent 可选的模型（给页面做下拉用）。CLI 没有稳定的"列模型"命令，所以这里是常见选项；
+# 用户仍可自己填任意模型名（别名或完整 ID）。claude-code 接受别名(opus/sonnet/haiku)和完整 ID。
+AGENT_MODEL_CHOICES = {
+    "claude-code": [
+        {"id": "", "label": "CLI 默认"},
+        {"id": "opus", "label": "opus（最新 Opus，别名）"},
+        {"id": "sonnet", "label": "sonnet（最新 Sonnet，别名）"},
+        {"id": "haiku", "label": "haiku（最新 Haiku，别名）"},
+        {"id": "claude-opus-5-5", "label": "Claude Opus 5.5"},
+        {"id": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5"},
+        {"id": "claude-haiku-5-5", "label": "Claude Haiku 5.5"},
+        {"id": "claude-fable-5-2", "label": "Claude Fable 5.2"},
+        {"id": "claude-opus-4-8", "label": "Claude Opus 4.8"},
+    ],
+    "codex": [
+        {"id": "", "label": "CLI 默认"},
+        {"id": "gpt-5-codex", "label": "gpt-5-codex"},
+        {"id": "gpt-5", "label": "gpt-5"},
+        {"id": "o4-mini", "label": "o4-mini"},
+    ],
+}
+
+
+def agent_model_choices(agent: str) -> list:
+    return list(AGENT_MODEL_CHOICES.get(agent, []))
+
+
+async def detect_agent_models(agent: str, command: str = "", timeout: float = 6.0) -> dict:
+    """尽力获取这个外部 agent 可用的模型：先给常见选项，再从 CLI --help 里补捞像模型名的词。
+    CLI 不保证能列出，所以常见选项始终在。"""
+    from ..config import AGENT_DEFAULT_COMMAND
+    choices = agent_model_choices(agent)
+    known = {c["id"] for c in choices if c["id"]}
+    detected: list = []
+    program = (command or "").strip() or AGENT_DEFAULT_COMMAND.get(agent, agent)
+    argv = resolve_command(program)
+    if argv:
+        rc, out = await _run_quick(argv + ["--help"], timeout)
+        if rc == 0 and out:
+            # 从 --help 里捞形如 claude-xxx / gpt-xxx / o[0-9]-xxx 的模型名（只作补充）
+            for m in re.findall(r"(claude-[a-z0-9.\-]+|gpt-[a-z0-9.\-]+|o[0-9](?:-[a-z0-9.\-]+)?)", out):
+                if m not in known and m not in detected and len(detected) < 20:
+                    detected.append(m)
+    return {"choices": choices, "detected": detected}
 
 
 async def detect_agent(agent: str, command: str = "", timeout: float = 8.0) -> dict:
@@ -404,6 +462,8 @@ class StreamState:
         self._msg_usage: dict = {}    # claude：message.id -> usage（同一条消息每个内容块都带一份，去重）
         self._seen: set = set()       # codex：已计步的 item id
         self.actions: list = []       # worker 面板：(工具名, 参数)
+        self.api_error = ""           # 模型侧软失败的原文（API 报错 / 被审查拦下）
+        self.safeguard = False        # 是被安全审查拦下的（重开同一个模型也会被同样拦，应转模型而不是重试）
 
     # 返回 [(type, content)]
     def feed(self, ev: dict) -> list:
@@ -437,6 +497,7 @@ class StreamState:
                 bt = blk.get("type")
                 if bt == "text" and (blk.get("text") or "").strip():
                     self.last_text = blk["text"].strip()
+                    self._scan_soft_fail(self.last_text)
                     out.append(("think", _clip(self.last_text, THINK_MAX)))
                 elif bt == "thinking" and (blk.get("thinking") or "").strip():
                     out.append(("think", _clip(blk["thinking"].strip(), THINK_MAX)))
@@ -468,7 +529,20 @@ class StreamState:
                 self.last_text = ev["result"].strip()
             if ev.get("is_error"):
                 self.error = str(ev.get("result") or ev.get("subtype") or "error")
+            if isinstance(ev.get("result"), str):
+                self._scan_soft_fail(ev["result"])
+            sub = str(ev.get("subtype") or "")
+            if sub in ("error_during_execution", "error_max_turns") or "refus" in sub.lower():
+                self._scan_soft_fail(sub)
         return out
+
+    def _scan_soft_fail(self, text: str) -> None:
+        """文字里出现"被安全审查拦下 / API 报错"的特征就记下来（给失败分类和转模型用）。"""
+        t = text or ""
+        if not self.api_error and (_SAFEGUARD_PAT.search(t) or _APIERR_PAT.search(t)):
+            self.api_error = t.strip()[:300]
+        if _SAFEGUARD_PAT.search(t):
+            self.safeguard = True
 
     def live_tokens(self) -> tuple:
         """result 事件来之前的估算：按消息去重累加用量。"""
@@ -494,8 +568,10 @@ class StreamState:
         elif t == "turn.failed":
             self.result = ev
             self.error = str((ev.get("error") or {}).get("message") or "turn failed")
+            self._scan_soft_fail(self.error)
         elif t == "error":
             self.error = str(ev.get("message") or "error")
+            self._scan_soft_fail(self.error)
             out.append(("note", _clip(f"codex 报错：{self.error}", RESULT_MAX)))
         elif t in ("item.started", "item.completed", "item.updated"):
             item = ev.get("item") or {}
@@ -720,6 +796,9 @@ async def run_external(
         tools_block = await toolbox.get().prompt_block(sandbox if in_box else None)
         if tools_block:
             env_block += "\n" + tools_block
+        vps_block = vps.describe(getattr(config, "vps", None))
+        if vps_block:
+            env_block += "\n" + vps_block
         prompt, ctx.last_hint_id = await build_prompt(
             challenge, config, bb, skills, cli_workdir, workdir, env_block, attempt_id, direction,
             [t["name"] for t in bridge.tool_specs()])
@@ -729,6 +808,7 @@ async def run_external(
 
         env = agent_env(spec)
         resume_id, resumed = "", False
+        restarts, base_prompt = 0, prompt
         while True:
             argv = build_argv(spec, cmd, mcp_argv, mcp_path_cli, cli_workdir, resume_id)
             st = StreamState(spec.agent)
@@ -741,8 +821,8 @@ async def run_external(
                 for h in scan_flags(ctx, out):
                     if h not in flag_hits:
                         flag_hits.append(h)
-            # 环境问题（没登录 / Key 不对 / 参数不对）：一步都没走就失败 → 不算这道题失败
-            if not ctx.done and not run.reason and st.steps == 0 and (run.returncode or st.error):
+            # 环境问题（没登录 / Key 不对 / 参数不对）：第一次运行一步都没走就失败 → 不算这道题失败
+            if len(runs) == 1 and not ctx.done and not run.reason and st.steps == 0 and (run.returncode or st.error):
                 why = (st.error or run.stderr or f"退出码 {run.returncode}").strip()
                 auth = bool(_AUTH_PAT.search(why))
                 await unavailable(f"{profile.label} 启动后没能开始解题"
@@ -758,6 +838,25 @@ async def run_external(
                 prompt = resume_prompt(hints)
                 await event("note", f"已收到 {len(hints)} 条新提示，接着 {profile.label} 的会话继续")
                 continue
+            # 被安全审查拦下：重开同一个模型会被同样拦，重开没用 → 不重开，直接结束，交给引擎转给其它模型
+            if st.safeguard and not ctx.done:
+                await event("note", f"{profile.label} 被模型方的安全审查拦下（{_clip(st.api_error, 200)}）。"
+                                    "重试同一个模型还会被拦,这道题会改用模型库里的其它模型继续(需要在模型库里配一个带 Key 的普通模型)。")
+                break
+            # 中途异常退出（崩溃 / 连接断开 / API 临时报错）：重开会话接着打，而不是直接算这次尝试失败
+            if (_exit_reason(spec, st, run) == "agent_error" and restarts < MAX_RESTARTS
+                    and deadline - time.time() > MIN_RESUME_SECONDS):
+                restarts += 1
+                why = _clip((st.api_error or st.error or run.stderr or f"退出码 {run.returncode}").strip(), 240)
+                if restarts == 1 and st.session_id and st.steps > 0:
+                    resume_id, prompt = st.session_id, RESTART_RESUME
+                    how = "续上原来的会话"
+                else:
+                    resume_id, prompt = "", base_prompt + RESTART_FRESH
+                    how = "新开一个会话"
+                await event("note", f"{profile.label} 异常中断（{why}），{how}接着打（第 {restarts}/{MAX_RESTARTS} 次重开）")
+                await asyncio.sleep(RESTART_DELAY)
+                continue
             break
 
         run = runs[-1]
@@ -766,14 +865,8 @@ async def run_external(
             result_reason = ctx.done_reason or "done"
         elif run.reason:
             result_reason = run.reason
-        elif st.result is not None and spec.agent == "claude-code":
-            sub = str(st.result.get("subtype") or "")
-            result_reason = {"success": "agent_exit", "error_max_budget_usd": "agent_budget",
-                             "error_max_turns": "agent_max_turns"}.get(sub, "agent_error")
-        elif st.error or run.returncode:
-            result_reason = "agent_error"
         else:
-            result_reason = "agent_exit"
+            result_reason = _exit_reason(spec, st, run)
         if result_reason == "agent_error":
             detail = (st.error or run.stderr or "").strip()
             await event("note", f"{profile.label} 异常结束（退出码 {run.returncode}）" + (f"：{_clip(detail, 400)}" if detail else ""))
@@ -802,6 +895,18 @@ async def run_external(
     if result_reason in ("solved", "agent_exit", "agent_max_turns") or ctx.done:
         client.last_ok[client.main_model] = time.time()       # 正常跑完：退避（如果有）可以清掉了
     return res
+
+
+def _exit_reason(spec, st, run) -> str:
+    """CLI 自己退出（没解出、没被我们叫停）时，这次运行算什么结果。"""
+    # 被安全审查拦下 / API 报错：CLI 可能打印一段文字后"正常"退出，但这不是正常没解出，按异常处理（好触发转模型）
+    if getattr(st, "api_error", ""):
+        return "agent_error"
+    if st.result is not None and spec.agent == "claude-code":
+        sub = str(st.result.get("subtype") or "")
+        return {"success": "agent_exit", "error_max_budget_usd": "agent_budget",
+                "error_max_turns": "agent_max_turns"}.get(sub, "agent_error")
+    return "agent_error" if (st.error or run.returncode) else "agent_exit"
 
 
 def _finalize_usage(client: AgentClient, total: dict) -> None:

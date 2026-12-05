@@ -23,7 +23,8 @@ log = logging.getLogger("hawflag.bridge")
 
 # 开放给外部 agent 的通用工具（另加 get_hints 和本题型的专用工具）
 BRIDGE_TOOLS = ("submit_flag", "remember", "recall", "record_fact", "search_facts", "search_traces",
-                "request_help", "give_up")
+                "request_help", "give_up", "vps_exec", "vps_upload",
+              )
 # 绝不开放：外部 agent 自己有文件 / shell 工具，开放了等于绕过它自己的权限控制
 _NEVER = {"run_shell", "read_file", "write_file", "list_files", "view_image"}
 

@@ -74,7 +74,7 @@ async def one_lang(b, base, setup_base, user, pw, lang, out):
     # 配置页各分组
     await pg.goto(f"{base}/#/config"); await pg.wait_for_timeout(1800)
     for sec in ("cfg-models", "cfg-routing", "cfg-platforms", "cfg-strategy", "cfg-time", "cfg-sync", "cfg-writeup",
-                "cfg-notify", "cfg-sandbox", "cfg-security", "cfg-data", "cfg-ws"):
+                "cfg-notify", "cfg-sandbox", "cfg-vps", "cfg-security", "cfg-data", "cfg-ws"):
         await section(pg, f"{out}/{sec.replace('cfg-', 'config-')}.png", sec)
     # 深色主题 + 手机
     await ctx.close()

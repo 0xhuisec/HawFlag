@@ -234,6 +234,7 @@ Click any challenge to open its details on the right:
 - **Top actions**: **Pause** / **Resume**, **Abort current run** (ends only the current attempt), **Reset & retry** (clears the flag and returns it to to-do, for "falsely solved" cases), **Mark solved** (optionally with a flag), **Delete**.
 - **Overview**: remote address, description and existing hints. Write your idea in **Send a hint to the agent** and **a running agent gets it on its next step**; if none is running, it's included next time.
 - **Attempts**: model, worker, result, steps, tokens, cost and duration of each solving session; unsolved ones have a **Summary** (what was tried, what was ruled out, what's next), which the next agent to take over will use. Reinforcement / retry sessions show their **Assigned direction**; sessions run by an external agent (Claude Code / Codex) carry a purple marker.
+- **Process**: lays the solving log out as a timeline, easier to read than a line-by-line log. Each "step" is a card (the thought → the command run → its output), with memory / direction / review / submit events shown as nodes in between. Workers currently on the challenge appear at the top (step number, progress bar, elapsed time, cost, the command running now), refreshed live. This is the clearest view of what the agent is doing.
 
   ![Attempts](../images/en/drawer-attempts-run.png)
 
@@ -242,6 +243,7 @@ Click any challenge to open its details on the right:
   ![Key facts](../images/en/drawer-findings.png)
 
 - **Attachments**: auto-detected attachment types; archives list their contents.
+- **Ask**: ask a bystander model about the current state of this challenge (where it's stuck, what directions were tried, what an error means). It answers from this challenge's solving log and **does not interrupt or reach the agent that is solving** — to steer the agent, use "send a hint" on Overview instead. Questions and answers are recorded in the activity feed (types "Ask" / "Answer"). It uses the review / cheap model from Routing, and the cost counts toward the cumulative cost.
 - **Log**: this challenge's own live log.
 
   ![Log](../images/en/drawer-log.png)
@@ -278,7 +280,15 @@ Once a session has been running for a while (by default after 8 minutes and at l
 - Planning and review costs count toward the total cost and budget.
 - Sessions run by external agents are not reviewed for now.
 
-### 6.4 Category-specific tools
+### 6.4 External-agent recovery
+
+External agents (Claude Code / Codex) are separate CLI processes that occasionally crash mid-run, drop their connection, or are interrupted by a model-API error. HawFlag does not immediately count the attempt as a failure:
+
+- **Reopen the session and continue**: after an abnormal exit it first tries to resume the same session (with a line telling it to continue from where it was and not repeat work); if it cannot resume, it opens a fresh session and reminds it that the working directory may hold scripts and notes left by the previous run. At most 2 reopens per attempt. A run that fails before taking a single step (not logged in, wrong API key, bad args) is still treated as an environment problem, so no retry is wasted on it.
+- **Recognize "soft" failures**: some failures aren't a process crash but the model service refusing the request — the CLI prints an API error (rate limit, overload) or a safety-classifier refusal (e.g. a legitimate CTF exploit misjudged, returning `[cyber]`) as text and then exits "cleanly". HawFlag recognizes this output and does not treat it as an ordinary unsolved finish. Transient errors (rate limit / overload) go through the reopen above; a safety refusal **skips the reopen** (retrying the same model would be refused again) and hands the challenge straight to another model.
+- **Hand off to another model**: if the external agent keeps erroring on a challenge (or the CLI it routes to is temporarily unavailable) and the model library has an ordinary model with an API key, that challenge automatically switches to the ordinary model (the built-in solver) and carries on, instead of being stuck on an agent that doesn't work. The counter resets once solved. You can turn this off under **Settings → Strategy → Hand off to another model when the external agent errors**.
+
+### 6.5 Category-specific tools
 
 Besides the general tools such as running commands and reading / writing files, agents for each category have dedicated tools (all going through the same sandbox, approval and timeout as normal commands):
 
@@ -328,7 +338,7 @@ Besides models called through an API, the model library can also hold **external
 - **What it can use from HawFlag**: through MCP it can submit flags, record and read key facts, record shared clues, check for new hints, ask for help and give up. Its opening message is the same as the built-in solver's: the challenge, attachments, key facts, assigned direction, earlier summaries and existing hints.
 - **You can follow along**: its thinking, commands and output are written live to Activity and the challenge's log; steps, tokens and cost (Claude Code reports its own cost; Codex is estimated from the prices on the card) count toward model stats and budgets.
 - **Stopping and hints**: Stop, abort, pause, per-challenge and total budgets, and timeouts all end it (together with every process it started). If it ends without solving and you sent a new hint in the meantime, it runs another round in the same session with the hint.
-- **Fields**: **Agent** (Claude Code / Codex CLI), **Command path (blank = look up on PATH)**, **Model (optional, blank = CLI default)**, **Extra command-line arguments**, **Timeout per attempt (minutes)**, **Budget per attempt** (Claude Code only), **Permissions**, **API key (optional)** (blank = use the CLI's own login), **Run inside the command sandbox container**.
+- **Fields**: **Agent** (Claude Code / Codex CLI), **Command path (blank = look up on PATH)**, **Model (optional, blank = CLI default — click Get available models to pick from common choices, or type an alias like opus/sonnet or a full model ID)**, **Extra command-line arguments**, **Timeout per attempt (minutes)**, **Budget per attempt** (Claude Code only), **Permissions**, **API key (optional)** (blank = use the CLI's own login), **Run inside the command sandbox container**.
 - **Detect local agents**: checks whether `claude` / `codex` is installed on this machine and which version; if not, it shows the install command. For external agents, **Test connection** only checks that the command can be found and doesn't actually call the model.
 - **Solving only**: external agents can only be chosen as solver models (default, per category, per challenge); they are never used for triage, planning, review or writeups, and never join the failover pool.
 
@@ -361,11 +371,23 @@ Decides which model solves which challenge. Priority: per-challenge > stats-base
 
 Supports CTFd, GZCTF and **Custom (generic JSON API)**. All you need is the URL and the whole cookie copied from the browser (CTFd can also use an access token). Once connected you can import challenges and auto-submit flags (rate-limited per platform; wrong flags are not resubmitted), and challenges the platform shows as solved by your team are stopped automatically. When a connection is renamed, imported challenges follow the new name.
 
+**Detecting the API with an AI model**: for platforms other than CTFd and GZCTF you do not have to write the API mapping by hand. Choose the **Custom** platform type, fill in the URL and cookie, tick **Detect the API automatically with an AI model** and click **Start detection**:
+
+![AI detection of a platform's API](../images/en/config-platforms-ai.png)
+
+- **What happens**: HawFlag first checks whether the site is CTFd or GZCTF (if so it switches to the built-in type and no model is used). Otherwise it reads the home page and front-end scripts, probes common endpoints, hands the evidence to the model, and then **actually fetches the challenges once** with the config the model proposed. Only a config that returns challenges counts; if it does not, the model is asked to fix it and try again.
+- **The result**: the page lists the number of challenges found and the first few (name, category, points, attachment count) so you can check them. A detected platform is added to the **Platform type** list (named after the connection name you typed, or the site title), so you can simply pick it for later connections and competitions. **Remove from platform types** deletes it; connections already using it are not affected.
+- **Safety**: the cookie is never sent to the model, and requests carrying it go only to the site you entered. Detection only reads, never writes.
+- **Model and cost**: the default solver model from **Routing** is used. One detection usually takes a few model calls; the cost counts toward the cumulative cost and is shown on the page.
+- **Limits**: the flag submit endpoint cannot be verified in advance (that would mean submitting a wrong flag), so it is inferred from the front-end scripts. Watch the result of the first submission and use **View / edit mapping** if it is wrong. Platforms that render challenges straight into HTML with no JSON API cannot be detected, and platforms that require signed requests or a CAPTCHA on submit will not work even when detected.
+
 ### 8.4 Solving strategy
 
 ![Solving strategy](../images/en/config-strategy.png)
 
 Number of concurrent workers, max steps per challenge, command timeout, command shell, reinforce when idle (and after how long / how many failures reinforcement is allowed), per-challenge budget, history limit, whether to use platform points and solves when picking challenges, whether to auto-extract attachments, and the flag regex.
+
+The max number of workers on one challenge at once (reinforcement cap, default 2) and whether an external agent that errors is handed off to another model (see [6.4](#64-external-agent-recovery)) are set here too.
 
 There are also switches and timing for reinforcement directions and review: **Assign distinct directions on reinforce / retry**, **Review running sessions**, **Start reviewing after (minutes)**, **Review interval per session (minutes)** and **Minimum steps before review**.
 
@@ -399,7 +421,17 @@ Supports Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Bark, ServerChan and
 
 When enabled, each solving attempt gets its own Docker container: the working directory is mounted at `/work` and attachments are mounted read-only at `/attachments`; the network can be **Unrestricted**, **Challenge target only** or **No network**; CPU, memory and process count are limited; the container is removed when the attempt ends. Build the image from the project's bundled Dockerfile (`docker build -t hawflag .`). **Check Docker** confirms the environment works, and **Remove leftover containers** cleans up containers left behind by abnormal exits.
 
-### 8.10 Security
+### 8.10 Public VPS
+
+![Public VPS](../images/en/config-vps.png)
+
+Some challenges need an outbound endpoint with a public address: receiving data the target connects back with (reverse shells, out-of-band callbacks from blind injection / SSRF / XSS), hosting a payload file for the target to download, or standing up a temporary publicly reachable service to verify something. Once a VPS is configured, the agent gains two tools: `vps_exec` (run a command on the VPS; `background=true` keeps it listening in the background) and `vps_upload` (push a file from the working directory).
+
+- **Setup**: fill in host, port, username, and paste an SSH **private key** (key auth only), then enable it. Optional: a public address (for the agent to connect back to, when it differs from the host), the range of ports you can listen on, the working directory on the VPS, and a note for the agent (what's installed, any domain). Click **Test connection** to confirm.
+- **Safety**: after saving, the key shows only as "configured"; each use writes it to a temporary file that is deleted right after, never logged and never put into the agent's opening prompt. Key auth only (`BatchMode`, so it won't hang on a password prompt). The host fingerprint is recorded on first connect and a change is refused afterwards, to prevent a man-in-the-middle. Every command on the VPS goes through the same high-risk approval rules as local commands.
+- **Note**: the agent can run arbitrary commands on this machine, so use a dedicated server with no sensitive data. When not configured, the two tools do not appear.
+
+### 8.11 Security
 
 ![Security](../images/en/config-security.png)
 
@@ -408,13 +440,13 @@ When enabled, each solving attempt gets its own Docker container: the working di
 - **Secret storage**: **Local database** (default) or **System keychain** (macOS Keychain / Windows Credential Manager / Linux Secret Service), with one-click migration.
 - **Metrics**: `/metrics` (Prometheus format); you can generate a dedicated token for Prometheus scraping.
 
-### 8.11 Records & export
+### 8.12 Records & export
 
 ![Records & export](../images/en/config-data.png)
 
 Maximum number of activity rows / days to keep; export challenges, attempts, flags, submissions and clues (CSV that opens in Excel without garbled characters) or everything (JSON).
 
-### 8.12 Competitions
+### 8.13 Competitions
 
 ![Competitions](../images/en/config-ws.png)
 

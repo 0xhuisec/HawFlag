@@ -680,3 +680,35 @@ def test_usage_summary_counts_agent_clients():
     sw._client_cache, sw._aux_cache = {}, {}
     sw._agent_clients = [NS(total_prompt=160602, total_completion=806)]
     assert Swarm._usage(sw) == {"prompt": 160602, "completion": 806}      # 以前：外部 agent 的 Token 汇总成 0
+
+
+# ================= 安全审查 / API 报错 的识别与分类 =================
+def test_stream_detects_safeguard_and_api_error():
+    from hawflag.agents.external import _exit_reason, _Run
+    # Claude Code 把 API 错误打印成一段文字，然后 result 报 success → 本应是 agent_exit
+    st = StreamState("claude-code")
+    st.feed({"type": "assistant", "message": {"id": "m1", "content": [
+        {"type": "text", "text": "API Error: Opus 4.8's safeguards flagged this message. Details: `[cyber]`"}]}})
+    st.feed({"type": "result", "subtype": "success", "is_error": False, "result": "done"})
+    assert st.api_error and st.safeguard                      # 识别成被安全审查拦下
+    spec = AgentSpec(agent="claude-code", command="claude")
+    assert _exit_reason(spec, st, _Run()) == "agent_error"    # 不再当成正常退出
+
+    # 普通 agent_exit（没解出但也没报错）仍然是 agent_exit
+    st2 = StreamState("claude-code")
+    st2.feed({"type": "assistant", "message": {"id": "m2", "content": [{"type": "text", "text": "试了几种思路都不行"}]}})
+    st2.feed({"type": "result", "subtype": "success", "is_error": False, "result": "放弃"})
+    assert not st2.api_error and _exit_reason(spec, st2, _Run()) == "agent_exit"
+
+    # 瞬时 API 报错（非安全审查）：识别为 api_error，但 safeguard=False（可以重开）
+    st3 = StreamState("codex")
+    st3.feed({"type": "error", "message": "API Error: overloaded_error, please retry"})
+    assert st3.api_error and not st3.safeguard
+
+
+def test_agent_model_catalog():
+    from hawflag.agents.external import agent_model_choices, AGENT_MODEL_CHOICES
+    cc = [c["id"] for c in agent_model_choices("claude-code")]
+    assert "opus" in cc and "claude-opus-5-5" in cc and "" in cc
+    assert agent_model_choices("unknown") == []
+    assert set(AGENT_MODEL_CHOICES) == {"claude-code", "codex"}

@@ -450,7 +450,7 @@
           <nav class="cfg-nav" id="cfgNav">
             <a data-s="cfg-models">模型库</a><a data-s="cfg-routing">路由</a><a data-s="cfg-platforms">平台连接</a>
             <a data-s="cfg-strategy">解题策略</a><a data-s="cfg-time">时间与预算</a><a data-s="cfg-sync">平台同步</a><a data-s="cfg-writeup">题解</a>
-            <a data-s="cfg-notify">推送通知</a><a data-s="cfg-sandbox">命令沙箱</a><a data-s="cfg-security">安全</a>
+            <a data-s="cfg-notify">推送通知</a><a data-s="cfg-sandbox">命令沙箱</a><a data-s="cfg-vps">公网 VPS</a><a data-s="cfg-security">安全</a>
             <a data-s="cfg-data">记录与导出</a><a data-s="cfg-ws">比赛工作区</a>
           </nav>
           <div class="cfg-body" id="cfgBody">
@@ -508,6 +508,8 @@
                 <div class="f"><label>打了多久没出就增援（分钟，0=不按时间）</label><input id="w_rmin" type="number" min="0"></div>
                 <div class="f"><label>失败几次就增援（0=不按失败）</label><input id="w_rfail" type="number" min="0"></div>
                 <div class="f"><label>增援 / 重试时分配不同方向</label><select id="w_rdir"><option value="true">开</option><option value="false">关</option></select></div>
+                <div class="f"><label>同一道题最多几个 worker 同时打</label><input id="w_rmax" type="number" min="1" max="8"></div>
+                <div class="f"><label>外部 agent 异常时转给其它模型</label><select id="w_afo"><option value="true">开</option><option value="false">关</option></select></div>
               </div>
               <div class="row">
                 <div class="f"><label>审查在打的会话</label><select id="w_review"><option value="true">开</option><option value="false">关</option></select></div>
@@ -584,6 +586,31 @@
                 <div class="prow-actions"><button class="btn sm" onclick="checkSandbox()">检测 Docker</button>
                   <button class="btn sm" onclick="cleanupSandbox()">清理残留容器</button>
                   <span class="muted sm" id="sbStatus"></span></div>
+              </div>
+            </div>
+
+            <div class="panel" id="cfg-vps"><div class="panel-head"><h2>公网 VPS</h2>
+              <span class="sub">配一台有公网地址的服务器，解题需要公网出口时（接收回连数据、托管文件、临时搭服务）agent 用它</span></div>
+              <div class="form">
+                <div class="f"><label class="check"><input type="checkbox" id="vps_on"> 启用（agent 会多出 vps_exec / vps_upload 两个工具）</label></div>
+                <div class="row">
+                  <div class="f" style="flex:2 1 240px"><label>主机地址</label><input id="vps_host" class="mono" placeholder="example.com 或 IP"></div>
+                  <div class="f"><label>端口</label><input id="vps_port" type="number" min="1" placeholder="22"></div>
+                  <div class="f"><label>用户名</label><input id="vps_user" class="mono" placeholder="root"></div>
+                </div>
+                <div class="f"><label>SSH 私钥（只用密钥登录；保存后只显示"已配置"）</label>
+                  <textarea id="vps_key" rows="3" class="mono" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;…"></textarea></div>
+                <div class="row">
+                  <div class="f" style="flex:2 1 220px"><label>公网地址（可选，给 agent 回连用，留空=主机地址）</label><input id="vps_ip" class="mono" placeholder="203.0.113.5"></div>
+                  <div class="f"><label>可监听端口（可选）</label><input id="vps_ports" class="mono" placeholder="8000-8100,4444"></div>
+                </div>
+                <div class="row">
+                  <div class="f"><label>工作目录</label><input id="vps_wd" class="mono" placeholder="/tmp/hawflag"></div>
+                  <div class="f" style="flex:2 1 260px"><label>给 agent 的备注（可选）</label><input id="vps_note" placeholder="装了哪些工具、有没有域名等"></div>
+                </div>
+                <p class="hint-line">只用密钥登录（私钥用完即删，不进日志）。每条命令和本机命令一样走高风险审批规则。第一次连接会记下主机指纹，之后变了会拒绝连接。</p>
+                <div class="prow-actions"><button class="btn sm" onclick="testVps()">测试连接</button>
+                  <span class="muted sm" id="vpsStatus"></span></div>
               </div>
             </div>
             <div class="panel" id="cfg-security"><div class="panel-head"><h2>安全</h2></div>
@@ -669,7 +696,11 @@
         <option value="reasoning" title="用 max_completion_tokens、不传 temperature">推理模型（o 系列等）</option></select></div>
     </div>
     <div class="row agent-only">
-      <div class="f"><label>模型（可选，留空=CLI 默认）</label><input class="p_amodel mono" autocomplete="off" spellcheck="false"></div>
+      <div class="f" style="flex:2 1 300px"><label>模型（可选，留空=CLI 默认）</label>
+        <div class="pick"><input class="p_amodel mono" autocomplete="off" spellcheck="false">
+          <select class="p_apick mono" hidden title="选择一个模型"></select>
+          <button class="btn xs p_afetch" type="button" onclick="fetchAgentModels(this)" title="获取这个 agent 可用的模型">获取可用模型</button></div>
+        <datalist class="p_alist"></datalist></div>
       <div class="f"><label>API Key（可选）</label><input class="p_akey" type="password" placeholder="留空 = 使用 CLI 自己的登录" autocomplete="new-password"></div>
       <div class="f" style="flex:2 1 260px"><label>额外命令行参数</label><input class="p_args mono" autocomplete="off" spellcheck="false" placeholder="--add-dir /opt/tools"></div>
     </div>
@@ -708,12 +739,23 @@
     <div class="f pl_f_cookie"><label>Cookie（从浏览器 devtools 复制整条）</label><input class="pl_cookie" type="password" placeholder="留空=不改"></div>
     <div class="f pl_f_token"><label>Token（可选，CTFd Access Token）</label><input class="pl_token" type="password" placeholder="留空=不改"></div>
     <div class="f pl_f_game_id"><label>game_id（GZCTF 比赛 id）</label><input class="pl_game mono"></div>
+    <div class="pl_f_ai">
+      <label class="check"><input type="checkbox" class="pl_ai" onchange="onPlatformAI(this)"> 用 AI 模型自动识别接口（只需要网址和 Cookie）</label>
+      <div class="pl_ai_box" style="display:none">
+        <p class="hint-line" style="margin:6px 0 8px">模型会读平台首页和前端脚本、试探接口，再实际拉一次题目来验证。Cookie 不会发给模型；识别过程只读不写。成功后会加进上面的「平台类型」里，下次可以直接选。</p>
+        <button class="btn sm primary" onclick="detectPlatform(this)">开始识别</button>
+      </div>
+    </div>
+    <div class="pl_ai_out" style="display:none"></div>
     <div class="f pl_f_config"><label>自定义接口映射 (JSON，可空=按 CTFd 形状)</label><textarea class="pl_config mono" rows="3" placeholder='{"list_path":"/api/v1/challenges"}'></textarea></div>
     <div class="row">
       <div class="f"><label>提交最小间隔（秒，0=不限；避免触发平台限流）</label><input class="pl_interval" type="number" min="0" step="1" placeholder="6"></div>
       <div class="f"><label>单个附件大小上限（MB）</label><input class="pl_maxdl" type="number" min="1" placeholder="512"></div>
     </div>
     <p class="hint-line pl_hint"></p>
+    <p class="hint-line pl_tpl" style="display:none"><span>这是 AI 识别出来的自定义平台，接口映射已经保存。提交接口没有实际验证过，第一次提交后请留意结果。</span>
+      <button class="btn xs ghost" onclick="editPlatformTemplate(this)">查看 / 修改映射</button>
+      <button class="btn xs ghost danger" onclick="deletePlatformTemplate(this)">从平台类型里删除</button></p>
   </div>
 </template>
 

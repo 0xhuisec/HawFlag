@@ -869,3 +869,55 @@ table.keys tr:last-child td { border-bottom: 0; }
 .tb-log pre { margin: 0; padding: 10px 14px; max-height: 260px; overflow: auto; font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
 #tbRows td .muted.sm { display: inline-block; }
 #tbRows td div.muted.sm { display: block; margin-top: 3px; max-width: 520px; white-space: normal; }
+
+/* 平台连接：AI 自动识别接口 */
+.pl_f_ai { margin: 0 0 12px; }
+.pl_ai_out { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); background: var(--page); display: grid; gap: 8px; font-size: 12.5px; }
+.pd-step { color: var(--ink-3); }
+.pd-step::before { content: "✓ "; color: var(--ok, #2a8a4a); }
+.pd-step.on { color: var(--ink); }
+.pd-step.on::before { content: "… "; color: var(--ink-3); }
+.pd-msg.ok b { color: var(--ok, #2a8a4a); }
+.pd-msg.bad b { color: var(--bad, #c0392b); }
+.pd-msg.warn { color: var(--ink-2, inherit); border-left: 2px solid var(--warn, #c98a00); padding-left: 8px; }
+.pd-tbl td, .pd-tbl th { padding: 5px 10px; font-size: 12px; }
+.pl_tpl .btn { margin-left: 6px; }
+
+/* 题目详情：「过程」时间线 */
+.flow-live { display: grid; gap: 8px; margin-bottom: 14px; }
+.fl-w { border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r-sm); padding: 9px 12px; display: grid; gap: 6px; }
+.fl-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.fl-bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.fl-bar i { display: block; height: 100%; background: var(--signal); transition: width .4s; }
+.fl-now code { font-size: 12px; word-break: break-all; }
+.live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); animation: livepulse 1.4s ease-in-out infinite; flex: none; }
+@keyframes livepulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+.fs { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+.fs-rail { position: relative; display: flex; justify-content: center; }
+.fs-rail::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--line); }
+.fs-rail b { position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line-2);
+  font: 600 11px/22px var(--mono); text-align: center; color: var(--ink-2); margin-top: 8px; }
+.fs-rail i { position: relative; z-index: 1; width: 9px; height: 9px; border-radius: 50%; background: var(--ink-3); margin-top: 14px; border: 2px solid var(--surface); box-sizing: content-box; }
+.fs.mark.ok .fs-rail i { background: var(--ok); } .fs.mark.warn .fs-rail i { background: var(--warn); }
+.fs.mark.bad .fs-rail i { background: var(--bad); } .fs.mark.sig .fs-rail i { background: var(--signal); }
+.fs.mark.info .fs-rail i { background: var(--info, var(--signal)); } .fs.mark.plan .fs-rail i { background: var(--plan, var(--ink-2)); }
+.fs.running .fs-rail b { border-color: var(--warn); color: var(--warn-ink); }
+.fs-main { min-width: 0; padding: 8px 0 12px; display: grid; gap: 6px; }
+.fs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fs-think { font-size: 13px; color: var(--ink-2); white-space: pre-wrap; word-break: break-word; }
+.fs-text { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+.fs.mark.ok .fs-text { color: var(--ok-ink); font-weight: 600; }
+.fs-cmd, .fs-out { margin: 0; font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all; border-radius: var(--r-sm); padding: 7px 10px; }
+.fs-cmd { background: var(--ink); color: var(--surface); }
+.fs-cmd::before { content: "$ "; opacity: .55; }
+.fs-out { background: var(--page); border: 1px solid var(--line); color: var(--ink-2); max-height: 420px; overflow: auto; }
+.fs-out.clip { max-height: 150px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.fs-outwrap .more { color: var(--ink-3); cursor: pointer; font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
+/* 题目详情：「提问」 */
+.ask-list { display: grid; gap: 6px; margin-bottom: 12px; max-height: calc(100vh - 470px); overflow: auto; }
+.ask-item { padding: 8px 10px 9px; background: var(--page); border-radius: var(--r-sm); font-size: 13px; border-left: 2px solid var(--line-2); }
+.ask-item.q { border-left-color: var(--signal); margin-right: 40px; }
+.ask-item.a { margin-left: 24px; border-left-color: var(--ok); }
+.ask-item.wait { color: var(--ink-3); }
+.ask-item .meta { display: block; font: 11px/1.4 var(--mono); color: var(--ink-3); margin-bottom: 3px; }

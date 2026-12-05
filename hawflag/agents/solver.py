@@ -6,7 +6,7 @@ import json
 import logging
 import os
 
-from .. import attachments, sysenv, toolbox
+from .. import attachments, sysenv, toolbox, vps
 from ..injection import detect as detect_injection
 from ..blackboard import Blackboard
 from ..config import Config
@@ -95,6 +95,9 @@ async def solve_challenge(
     tools_block = await toolbox.get().prompt_block(sandbox)      # 已安装 / 未安装 / 自定义工具
     if tools_block:
         env_block += "\n" + tools_block
+    vps_block = vps.describe(getattr(config, "vps", None))
+    if vps_block:
+        env_block += "\n" + vps_block
     system = SOLVER_SYSTEM.format(flag_regex=config.flag_regex, skill_block=skill_block, env_block=env_block)
 
     # 带上黑板现有线索作为开场

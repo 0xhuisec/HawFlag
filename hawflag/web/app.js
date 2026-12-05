@@ -351,6 +351,12 @@ function addProfile(d) {
   row.querySelector(".p_agent").value = row.dataset.agent;
   row.querySelector(".p_cmd").value = isAgent ? d.command || "" : "";
   row.querySelector(".p_amodel").value = isAgent ? d.model || "" : "";
+  const adl = row.querySelector(".p_alist"); adl.id = "palist" + (++PLIST_SEQ);
+  row.querySelector(".p_amodel").setAttribute("list", adl.id);
+  row.querySelector(".p_apick").onchange = (ev) => {
+    row.querySelector(".p_amodel").value = ev.target.value; markDirty();
+  };
+  fillAgentModelList(row, row.dataset.agent);
   row.querySelector(".p_args").value = d.extra_args || "";
   row.querySelector(".p_tmo").value = d.timeout_minutes || 30;
   row.querySelector(".p_abudget").value = d.max_budget_usd || "";
@@ -360,6 +366,8 @@ function addProfile(d) {
   const syncAgent = () => {
     row.dataset.agent = row.querySelector(".p_agent").value;
     row.querySelector(".p_cmd").placeholder = AGENT_CMD[row.dataset.agent];
+    fillAgentModelList(row, row.dataset.agent);
+    row.querySelector(".p_apick").hidden = true;
     row.querySelectorAll(".p_kind button").forEach(b => b.classList.toggle("on", b.dataset.k === row.dataset.kind));
     retitle();
   };
@@ -454,6 +462,32 @@ async function fetchModels(btn) {
     toast(`获取到 ${r.models.length} 个模型`, "ok");
   } finally { btn.disabled = false; }
 }
+// 外部 agent 的常见模型（不调用 CLI，直接用内置清单填下拉候选）
+const AGENT_MODELS = {
+  "claude-code": ["opus", "sonnet", "haiku", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2", "claude-opus-4-8"],
+  codex: ["gpt-5-codex", "gpt-5", "o4-mini"],
+};
+function fillAgentModelList(row, agent) {
+  const dl = row.querySelector(".p_alist"); if (!dl) return;
+  dl.innerHTML = (AGENT_MODELS[agent] || []).map(m => `<option value="${esc(m)}">`).join("");
+}
+async function fetchAgentModels(btn) {
+  const row = btn.closest(".prow"), agent = row.dataset.agent, pid = row.dataset.origId || "";
+  btn.disabled = true;
+  try {
+    const r = await api(`/api/agents/models?agent=${encodeURIComponent(agent)}${pid ? "&profile_id=" + encodeURIComponent(pid) : ""}`);
+    if (!r || !r.ok) return toast((r && r.error) || "获取失败", "err");
+    const choices = r.choices || [], detected = r.detected || [], cur = row.querySelector(".p_amodel").value.trim();
+    const pick = row.querySelector(".p_apick");
+    const opts = choices.map(c => `<option value="${esc(c.id)}" ${c.id === cur ? "selected" : ""}>${esc(c.label)}</option>`)
+      .concat(detected.map(m => `<option value="${esc(m)}" ${m === cur ? "selected" : ""}>${esc(m)}${T("（CLI 检测到）")}</option>`));
+    pick.innerHTML = `<option value="">${esc(T("选择模型…"))}</option>` + opts.join("");
+    pick.hidden = false;
+    const dl = row.querySelector(".p_alist");
+    dl.innerHTML = choices.filter(c => c.id).concat(detected.map(m => ({id: m}))).map(c => `<option value="${esc(c.id)}">`).join("");
+    toast(detected.length ? `常见选项 ${choices.length - 1} 个，CLI 另外检测到 ${detected.length} 个` : `常见选项 ${choices.length - 1} 个`, "ok");
+  } finally { btn.disabled = false; }
+}
 
 // 检测本机的 Claude Code / Codex CLI（只跑 --version，不调用模型）
 async function detectAgents(btn) {
@@ -528,12 +562,27 @@ function addPlatform(d) {
   row.querySelector(".pl_interval").value = d.submit_interval ?? 6;
   row.querySelector(".pl_maxdl").value = d.max_download_mb || 512;
   const sel = row.querySelector(".pl_type");
-  sel.innerHTML = PLAT_TYPES.map(t => `<option value="${esc(t.id)}" ${t.id === (d.type || "ctfd") ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+  fillPlatTypes(sel, d.type || "ctfd", d);
   const retitle = () => syncTitle(row, ".pl_id", ".pl_title", ".pl_tag", (platTypeById(sel.value) || {}).name, "新平台");
+  row._retitle = retitle;
   sel.onchange = () => { onPlatformType(row); retitle(); };
   row.querySelector(".pl_id").addEventListener("input", retitle);
   $("platformList").appendChild(row);
   onPlatformType(row); retitle(); markDirty();
+}
+// 「平台类型」下拉：内置类型 + AI 识别出来的自定义平台（id 以 tpl: 开头）
+const platTypeLabel = (t) => t.template ? t.name + " · " + T("AI 识别") : t.name;
+function fillPlatTypes(sel, cur, d) {
+  let types = PLAT_TYPES;
+  // 连接用的自定义平台已经从类型里删掉了：它的接口映射还在连接里，按「自定义」显示
+  if (cur && !platTypeById(cur)) cur = String(cur).startsWith("tpl:") ? "generic" : "ctfd";
+  sel.innerHTML = types.map(t => `<option value="${esc(t.id)}" ${t.id === cur ? "selected" : ""}>${esc(platTypeLabel(t))}</option>`).join("");
+}
+async function reloadPlatTypes() {
+  PLAT_TYPES = []; await loadPlatTypes();
+  document.querySelectorAll("#platformList .platrow").forEach(r => {
+    const s = r.querySelector(".pl_type"); fillPlatTypes(s, s.value); onPlatformType(r); r._retitle && r._retitle();
+  });
 }
 function onPlatformType(row) {
   const t = platTypeById(row.querySelector(".pl_type").value);
@@ -541,6 +590,97 @@ function onPlatformType(row) {
   ["cookie", "token", "game_id", "config"].forEach(f =>
     row.querySelector(".pl_f_" + f).style.display = fields.includes(f) ? "" : "none");
   row.querySelector(".pl_hint").textContent = t ? t.hint : "";
+  row.querySelector(".pl_f_ai").style.display = t && t.id === "generic" ? "" : "none";
+  row.querySelector(".pl_tpl").style.display = t && t.template ? "" : "none";
+}
+function onPlatformAI(cb) { cb.closest(".platrow").querySelector(".pl_ai_box").style.display = cb.checked ? "" : "none"; }
+function setPlatformType(row, id) {
+  const sel = row.querySelector(".pl_type");
+  sel.value = id; onPlatformType(row); row._retitle && row._retitle(); markDirty();
+}
+// ---- 用 AI 模型自动识别平台接口 ----
+const DETECT_STEP = {fingerprint: "检查是不是 CTFd / GZCTF", page: "读取平台首页", scripts: "分析前端脚本", probe: "试探接口地址",
+  ask: "模型分析中", verify: "用识别出的配置实际拉题", retry: "没拉到题，交给模型修正"};
+const DETECT_ERR = {bad_url: "先填写平台网址（以 http:// 或 https:// 开头）", unreachable: "连不上这个平台，请检查网址和网络",
+  no_model: "还没有可用的模型：先在模型库里配置一个带 API Key 的模型", need_login: "平台要求登录：Cookie 没填，或者已经过期",
+  not_found: "模型没能找到题目接口。这个平台可能没有 JSON 接口，或者题目要进入某场比赛后才看得到",
+  unknown_platform: "不是 CTFd 也不是 GZCTF", busy: "已经有一个识别任务在进行，等它结束再试",
+  gone: "识别任务已经不在了（服务重启过），请重试", error: "识别出错"};
+function detectSteps(job) {
+  return (job.steps || []).map((s, i, a) => `<div class="pd-step${i === a.length - 1 && job.status === "running" ? " on" : ""}"><span>${T(DETECT_STEP[s.k] || s.k)}</span>${s.n ? ` <span class="muted mono">${s.n}</span>` : ""}</div>`).join("");
+}
+function detectUsage(u) {
+  return u && u.tokens ? `<div class="muted sm"><span>${T("本次识别花费")}</span> <span class="mono">${esc(u.model || "")} · ${u.tokens} tokens · $${(u.cost_usd || 0).toFixed(4)}</span></div>` : "";
+}
+async function detectPlatform(btn) {
+  const row = btn.closest(".platrow"), out = row.querySelector(".pl_ai_out");
+  const fail = (job) => {
+    out.innerHTML = detectSteps(job) + `<div class="pd-msg bad"><b>${T("识别失败")}</b> <span>${T(DETECT_ERR[job.error] || DETECT_ERR.error)}</span>` +
+      (job.detail ? `<div class="mono sm">${esc(job.detail)}</div>` : "") + `</div>` + detectUsage(job.usage);
+  };
+  out.style.display = ""; out.innerHTML = `<div class="pd-step on"><span>${T("正在开始…")}</span></div>`;
+  btn.disabled = true;
+  try {
+    const r = await post("/api/platforms/detect", {base_url: row.querySelector(".pl_base").value.trim(),
+      cookie: row.querySelector(".pl_cookie").value, token: row.querySelector(".pl_token").value,
+      conn_id: row.dataset.origId || "", name: row.querySelector(".pl_id").value.trim(),
+      lang: (window.I18N && window.I18N.lang) || "zh", use_ai: true});
+    if (!r.ok) return fail({error: r.error});
+    let job;
+    for (;;) {
+      await new Promise(ok => setTimeout(ok, 1200));
+      if (!row.isConnected) return;                               // 这一行被删掉 / 页面重新加载了
+      job = await api("/api/platforms/detect/" + r.job);
+      if (!job.ok) return fail({error: job.error});
+      if (job.status !== "running") break;
+      out.innerHTML = detectSteps(job);
+    }
+    if (job.status !== "done") return fail(job);
+    await showDetected(row, job);
+  } catch (e) { fail({error: "error", detail: String(e && e.message || e)}); }
+  finally { btn.disabled = false; }
+}
+async function showDetected(row, job) {
+  const d = job.result, out = row.querySelector(".pl_ai_out");
+  const sample = (d.sample || []).length ? `<div class="tbl-wrap"><table class="tbl pd-tbl"><thead><tr><th>${T("题目")}</th><th>${T("分类")}</th><th>${T("分值")}</th><th>${T("附件")}</th></tr></thead><tbody>` +
+    d.sample.map(c => `<tr><td>${esc(c.name || "—")}</td><td>${esc(c.category || "—")}</td><td class="mono">${esc(String(c.value ?? ""))}</td><td class="mono">${c.files || 0}</td></tr>`).join("") + `</tbody></table></div>` : "";
+  const count = `<span>${T("读到的题目数")}</span> <b class="mono">${d.count}</b>`;
+  let head;
+  if (d.kind === "ctfd") {
+    setPlatformType(row, "ctfd");
+    head = `<div class="pd-msg ok"><b>${T("这是 CTFd 平台")}</b> <span>${T("已切换到内置的 CTFd 类型，不需要模型。")}</span> ${count}</div>`;
+  } else if (d.kind === "gzctf") {
+    setPlatformType(row, "gzctf");
+    if (d.games.length === 1) row.querySelector(".pl_game").value = d.games[0].id;
+    head = `<div class="pd-msg ok"><b>${T("这是 GZCTF 平台")}</b> <span>${T("已切换到内置的 GZCTF 类型，不需要模型。")}</span> ${d.games.length === 1 ? count : ""}</div>` +
+      (d.games.length > 1 ? `<div class="sm"><span>${T("这个平台上有多场比赛，把要打的那场的 id 填进 game_id：")}</span><div class="mono">${d.games.map(g => `${esc(g.id)} — ${esc(g.title)}`).join("<br>")}</div></div>` : "");
+  } else {
+    row.querySelector(".pl_config").value = JSON.stringify(d.config, null, 1);
+    await reloadPlatTypes();
+    setPlatformType(row, d.template);
+    head = `<div class="pd-msg ok"><b>${T("识别成功")}</b> ${count} · <span>${T("已加入平台类型：")}</span><b>${esc(d.template_name)}</b></div>` +
+      `<div class="pd-msg warn"><span>${T("提交 flag 的接口没有实际验证（验证就得交一个错的 flag）。第一次提交后请留意结果，不对的话点「查看 / 修改映射」调整。")}</span></div>`;
+  }
+  out.innerHTML = head + sample + (d.notes ? `<div class="sm"><span class="muted">${T("模型的说明")}</span> ${esc(d.notes)}</div>` : "") + detectUsage(job.usage) +
+    `<div class="muted sm"><span>${T("确认无误后填好名称，点页面底部的「保存配置」。")}</span></div>`;
+}
+// 自定义平台 → 退回「自定义」类型并把映射放进文本框，可以手改
+function editPlatformTemplate(btn) {
+  const row = btn.closest(".platrow"), t = platTypeById(row.querySelector(".pl_type").value);
+  if (t && t.config) row.querySelector(".pl_config").value = JSON.stringify(t.config, null, 1);
+  setPlatformType(row, "generic");
+}
+async function deletePlatformTemplate(btn) {
+  const row = btn.closest(".platrow"), id = row.querySelector(".pl_type").value, t = platTypeById(id);
+  if (!t || !(await uiConfirm("从平台类型里删除这个自定义平台？已经在用它的连接不受影响，会改成「自定义」类型并保留接口映射。", {okText: "删除", danger: true}))) return;
+  document.querySelectorAll("#platformList .platrow").forEach(r => {
+    if (r.querySelector(".pl_type").value !== id) return;
+    r.querySelector(".pl_config").value = JSON.stringify(t.config || {}, null, 1);
+    r.querySelector(".pl_type").value = "generic";
+  });
+  const r = await api("/api/platforms/templates/" + encodeURIComponent(id), {method: "DELETE"});
+  if (!r.ok) toast(r.error || "删除失败", "err");
+  await reloadPlatTypes(); markDirty();
 }
 // 自定义接口映射（JSON）写错了：提示是哪个平台、把光标放过去，返回 true（调用方别再提交）。
 // 以前解析失败会悄悄换成 {} 存下去，原来能用的映射就这么没了
@@ -595,7 +735,7 @@ async function fillImportConns() {
   const pls = await api("/api/platforms");
   if (!Array.isArray(pls)) return;
   $("imp_conn").innerHTML = pls.length
-    ? pls.map(p => `<option value="${esc(p.id)}">${esc(p.id)}（${esc(p.type)}）</option>`).join("")
+    ? pls.map(p => `<option value="${esc(p.id)}">${esc(p.id)}（${esc(String(p.type).startsWith("tpl:") ? "generic" : p.type)}）</option>`).join("")
     : `<option value="">（无，先去配置页添加）</option>`;
 }
 async function importPlatform() {
@@ -660,7 +800,7 @@ async function loadConfig() {
     $("w_end").value = toLocalInput(w.end_time); $("w_endgame").value = w.endgame_minutes ?? 30;
     $("w_total").value = w.total_budget_usd || 0;
     $("w_evrows").value = w.events_max_rows ?? 200000; $("w_evdays").value = w.events_max_days || 0;
-    $("w_rdir").value = String(w.reinforce_directions !== false); $("w_review").value = String(w.reviewer_enabled !== false);
+    $("w_rdir").value = String(w.reinforce_directions !== false); $("w_rmax").value = w.reinforce_max || 2; $("w_afo").value = String(w.agent_failover !== false); $("w_review").value = String(w.reviewer_enabled !== false);
     $("w_rvafter").value = w.review_after_minutes ?? 8; $("w_rvint").value = w.review_interval_minutes ?? 6;
     $("w_rvsteps").value = w.review_min_steps ?? 12;
     $("w_shell").innerHTML = (env.shell_choices || ["auto"]).map(x =>
@@ -676,6 +816,11 @@ async function loadConfig() {
     $("sb_mode").value = sb.mode || "off"; $("sb_image").value = sb.image || ""; $("sb_network").value = sb.network || "full";
     $("sb_user").value = sb.user || ""; $("sb_cpus").value = sb.cpus || ""; $("sb_memory").value = sb.memory || "";
     $("sb_pids").value = sb.pids || 512; $("sb_docker").value = sb.docker || "";
+    const vp = c.vps || {};
+    $("vps_on").checked = !!vp.enabled; $("vps_host").value = vp.host || ""; $("vps_port").value = vp.port || 22;
+    $("vps_user").value = vp.user || ""; $("vps_ip").value = vp.public_ip || ""; $("vps_ports").value = vp.ports || "";
+    $("vps_wd").value = vp.workdir || ""; $("vps_note").value = vp.note || "";
+    $("vps_key").placeholder = vp.ssh_key_set ? "已配置（留空=不改）" : "-----BEGIN OPENSSH PRIVATE KEY-----";
     const sec = c.security || {};
     $("sec_approval").value = sec.approval || "local"; $("sec_timeout").value = sec.approval_timeout || 600;
     $("sec_inject").value = String(sec.injection_guard !== false); $("sec_rules").value = rulesToText(sec.approval_rules);
@@ -715,7 +860,7 @@ async function saveConfig() {
         end_time: fromLocalInput($("w_end").value), endgame_minutes: +($("w_endgame").value || 0),
         total_budget_usd: +($("w_total").value || 0),
         events_max_rows: +($("w_evrows").value || 0), events_max_days: +($("w_evdays").value || 0),
-        reinforce_directions: $("w_rdir").value === "true", reviewer_enabled: $("w_review").value === "true",
+        reinforce_directions: $("w_rdir").value === "true", reinforce_max: +($("w_rmax").value || 2), agent_failover: $("w_afo").value === "true", reviewer_enabled: $("w_review").value === "true",
         review_after_minutes: Math.max(0, +($("w_rvafter").value || 8)),
         review_interval_minutes: Math.max(1, +($("w_rvint").value || 6)),
         review_min_steps: Math.max(0, Math.round(+($("w_rvsteps").value || 12)))},
@@ -724,6 +869,9 @@ async function saveConfig() {
       sandbox: {mode: $("sb_mode").value, image: $("sb_image").value.trim(), network: $("sb_network").value,
         user: $("sb_user").value.trim(), cpus: $("sb_cpus").value.trim(), memory: $("sb_memory").value.trim(),
         pids: +($("sb_pids").value || 512), docker: $("sb_docker").value.trim()},
+      vps: {enabled: $("vps_on").checked, host: $("vps_host").value.trim(), port: +($("vps_port").value || 22),
+        user: $("vps_user").value.trim(), ssh_key: $("vps_key").value, public_ip: $("vps_ip").value.trim(),
+        ports: $("vps_ports").value.trim(), workdir: $("vps_wd").value.trim(), note: $("vps_note").value.trim()},
       security: {approval: $("sec_approval").value, approval_timeout: +($("sec_timeout").value || 600),
         injection_guard: $("sec_inject").value === "true", approval_rules: textToRules($("sec_rules").value)},
       writeup: {auto: $("wu_auto").checked, langs: [...document.querySelectorAll("#wu_langs input:checked")].map(x => x.value)},
@@ -748,6 +896,17 @@ async function checkSandbox() {
 async function cleanupSandbox() {
   const r = await post("/api/sandbox/cleanup");
   toast(r.ok ? `清理了 ${r.removed} 个残留容器` : (r.error || "失败"), r.ok ? "ok" : "err");
+}
+async function testVps() {
+  const payload = {vps: {enabled: $("vps_on").checked, host: $("vps_host").value.trim(), port: +($("vps_port").value || 22),
+    user: $("vps_user").value.trim(), ssh_key: $("vps_key").value, public_ip: $("vps_ip").value.trim(),
+    ports: $("vps_ports").value.trim(), workdir: $("vps_wd").value.trim(), note: $("vps_note").value.trim()}};
+  $("vpsStatus").textContent = "保存并测试中…";
+  const s1 = await post("/api/config", payload);          // 先存，确保用最新的主机/私钥
+  if (!s1.ok) { $("vpsStatus").textContent = s1.error || "保存失败"; return; }
+  if ($("vps_key")) $("vps_key").value = "";              // 存完清空输入框，下次回显"已配置"
+  const r = await post("/api/vps/test");
+  $("vpsStatus").textContent = r.ok ? r.message : ("失败：" + (r.error || ""));
 }
 async function switchSecrets() {
   const r = await post("/api/security/secrets", {backend: $("secTarget").value});
@@ -965,6 +1124,9 @@ async function loadWorkers() {
   const ws = STATS.running ? await api("/api/workers") : [];
   WORKERS = Array.isArray(ws) ? ws : [];
   renderWorkers();
+}
+async function loadWorkersQuiet() {
+  try { const ws = STATS.running ? await api("/api/workers") : []; WORKERS = Array.isArray(ws) ? ws : []; } catch (e) { /* 下一轮再试 */ }
 }
 function renderWorkers() {
   const box = $("workerList"), busy = WORKERS.filter(w => w.state === "working").length;
@@ -1258,18 +1420,18 @@ async function stopSwarm() {
 // ======== 活动流 ========
 let EVENTS = [];
 const ALL_TYPES = ["think", "tool_call", "tool_result", "submit", "flag", "help", "note", "digest", "finding", "direction", "review",
-  "approval", "injection"];
+  "approval", "injection", "ask", "answer"];
 // 日志里的类型标签（各语言直接给短标签，不经过词典：英文用短代码比逐个翻译更整齐）
 const UI_LANG = (window.I18N && window.I18N.lang) || "zh";
 const TYPE_LABELS = {
   zh: {think: "思考", tool_call: "命令", tool_result: "输出", submit: "提交", flag: "FLAG", help: "求助", note: "备注",
-       digest: "总结", approval: "审批", injection: "注入", finding: "记忆", direction: "方向", review: "审查"},
+       digest: "总结", approval: "审批", injection: "注入", finding: "记忆", direction: "方向", review: "审查", ask: "提问", answer: "回答"},
   en: {think: "THINK", tool_call: "CMD", tool_result: "OUT", submit: "SUBMIT", flag: "FLAG", help: "HELP", note: "NOTE",
-       digest: "DIGEST", approval: "APPROVAL", injection: "INJECT", finding: "FINDING", direction: "PLAN", review: "REVIEW"},
+       digest: "DIGEST", approval: "APPROVAL", injection: "INJECT", finding: "FINDING", direction: "PLAN", review: "REVIEW", ask: "ASK", answer: "ANSWER"},
   ja: {think: "思考", tool_call: "コマンド", tool_result: "出力", submit: "提出", flag: "FLAG", help: "ヘルプ", note: "メモ",  // i18n-skip
-       digest: "要約", approval: "承認", injection: "注入", finding: "記憶", direction: "方針", review: "レビュー"},  // i18n-skip
+       digest: "要約", approval: "承認", injection: "注入", finding: "記憶", direction: "方針", review: "レビュー", ask: "質問", answer: "回答"},  // i18n-skip
   ko: {think: "생각", tool_call: "명령", tool_result: "출력", submit: "제출", flag: "FLAG", help: "도움", note: "메모",  // i18n-skip
-       digest: "요약", approval: "승인", injection: "주입", finding: "기억", direction: "방향", review: "검토"},  // i18n-skip
+       digest: "요약", approval: "승인", injection: "주입", finding: "기억", direction: "방향", review: "검토", ask: "질문", answer: "답변"},  // i18n-skip
 };
 const TYPE_LABEL = TYPE_LABELS[UI_LANG] || TYPE_LABELS.en;
 const TYPE_CLS = {tool_call: "sig", flag: "ok", help: "warn", injection: "warn", approval: "bad", finding: "info", direction: "plan", review: "plan"};
@@ -1374,6 +1536,8 @@ function scheduleRender() {
     if (CUR_VIEW === "act") renderFeed();
     if (CUR_VIEW === "dash") renderMiniFeed();
     if (OPEN_CID && DRAWER_TAB === "log") renderDrawerLog();
+    if (OPEN_CID && DRAWER_TAB === "flow") renderFlow();
+    if (OPEN_CID && DRAWER_TAB === "ask") renderAsk();
   });
 }
 async function startSSE() {
@@ -1435,7 +1599,7 @@ async function closeDrawer(force) {
 async function setDrawerTab(t) {
   if (t === DRAWER_TAB && t === "writeup" && WU.editing) return;      // 正在编辑时再点「题解」：什么都不做
   if (t !== DRAWER_TAB && !(await leaveWriteupEdit())) return;
-  DRAWER_TAB = t; if ($("dBody")) $("dBody").scrollTop = 0; renderDrawer(); if (t === "log") loadDrawerLog();
+  DRAWER_TAB = t; if ($("dBody")) $("dBody").scrollTop = 0; renderDrawer(); if (t === "log" || t === "flow" || t === "ask") loadDrawerLog();
 }
 // soft：定时刷新。抽屉内容跟上次一模一样就不重画（不打断选中的文字、展开的输出、焦点）
 async function renderDrawer(opts = {}) {
@@ -1453,7 +1617,7 @@ async function renderDrawer(opts = {}) {
   if (c.status !== "solved") acts.push(b("solve", "标记已解", "check"));
   acts.push(`<span class="grow"></span>`);
   if (!c.assigned) acts.push(b("delete", "删除", "trash", "danger"));
-  const tabs = [["info", "概览", ""], ["attempts", "尝试", d.attempts.length],
+  const tabs = [["info", "概览", ""], ["flow", "过程", ""], ["ask", "提问", ""], ["attempts", "尝试", d.attempts.length],
     ["findings", "关键信息", FD.cid === cid && FD.items ? FD.items.length || "" : ""], ["files", "附件", (d.files || []).length], ["log", "日志", ""],
     ["writeup", "题解", (d.writeups || []).length || ""]];
   const html = `
@@ -1473,6 +1637,7 @@ async function renderDrawer(opts = {}) {
   const oldLog = same && DRAWER_TAB === "log" ? $("dLog") : null, logTop = oldLog ? oldLog.scrollTop : 0;
   const oldWu = same && DRAWER_TAB === "writeup" && WU.editing && WU.cid === cid && $("wuEdit") ? $("wuBox") : null;
   const oldFd = same && DRAWER_TAB === "findings" ? $("fdBox") : null;     // 关键信息页：列表和没提交的添加表单原样保留
+  const oldFlow = same && DRAWER_TAB === "flow" ? $("flowBox") : null, askDraft = $("askInput") ? $("askInput").value : "";
   $("drawerPanel").innerHTML = html;
   DRAWER_SHOWN = {cid, tab: DRAWER_TAB, html};
   if (keep.draft && $("hintInput")) $("hintInput").value = keep.draft;
@@ -1480,7 +1645,11 @@ async function renderDrawer(opts = {}) {
   if (oldWu) $("wuBox").replaceWith(oldWu);
   if (oldFd && $("fdBox")) $("fdBox").replaceWith(oldFd);
   $("dBody").scrollTop = keep.scroll;
+  if (oldFlow && $("flowBox")) $("flowBox").replaceWith(oldFlow);
+  if (askDraft && $("askInput")) $("askInput").value = askDraft;
   if (DRAWER_TAB === "log") renderDrawerLog();
+  if (DRAWER_TAB === "flow") renderFlow();
+  if (DRAWER_TAB === "ask") renderAsk();
   if (DRAWER_TAB === "findings" && !oldFd && !opts.soft) loadFindings();
   if (DRAWER_TAB === "writeup" && !oldWu) loadWriteup();
 }
@@ -1506,6 +1675,12 @@ function drawerBody(d) {
       </tbody></table></div>` : `<div class="empty">这道题没有附件</div>`;
   }
   if (DRAWER_TAB === "findings") return `<div id="fdBox">${findingsHtml(c.id)}</div>`;
+  if (DRAWER_TAB === "flow") return `<div id="flowBox" class="flow"></div>`;
+  if (DRAWER_TAB === "ask") return `<div class="askbox"><p class="hint-line" style="margin:0 0 10px">向一个旁观的模型提问，它根据这道题的解题记录回答。不会打断、也不会发给正在解题的 agent；想指挥 agent 请到「概览」里发提示。</p>
+      <div id="askList" class="ask-list"></div>
+      <div class="need-operator"><textarea id="askInput" rows="2" placeholder="例如：现在卡在哪一步？已经试过哪些方向？这个报错是什么意思？"></textarea>
+        <div class="prow-actions" style="margin-top:8px"><button class="btn sm primary" id="askBtn" onclick="sendAsk(${c.id})">${ic("chat")}提问</button>
+          <span class="muted sm">Ctrl / ⌘ + Enter 发送</span></div></div></div>`;
   if (DRAWER_TAB === "log") return `<div class="d-log" id="dLog"></div>`;
   if (DRAWER_TAB === "writeup") return `<div class="wu" id="wuBox"><div class="empty">加载中…</div></div>`;
   const inj = (d.injection || []).length ? `<div class="alert warn" style="margin:0 0 14px;border:0"><span class="micro">注意</span>
@@ -1710,7 +1885,94 @@ async function loadDrawerLog() {
   const cid = OPEN_CID; if (!cid) return;
   const rows = await api(`/api/events/recent?limit=400&challenge_id=${cid}`);
   if (cid !== OPEN_CID || !Array.isArray(rows)) return;
-  DRAWER_LOG = rows; DRAWER_LOG_VER++; renderDrawerLog();
+  DRAWER_LOG = rows; DRAWER_LOG_VER++; renderDrawerLog(); renderFlow(); renderAsk();
+}
+// 这道题的全部事件（打开时拉的历史 + 之后实时来的）
+function drawerEvents() {
+  const seen = new Set(DRAWER_LOG.map(e => e.id));
+  return DRAWER_LOG.concat(EVENTS.filter(e => e.challenge_id === OPEN_CID && !seen.has(e.id)));
+}
+// ---- 「过程」页：把日志按"一步"排成时间线（想法 → 命令 → 输出），比一行行的日志好读 ----
+const FLOW_MARK = {flag: "ok", submit: "sig", help: "warn", finding: "info", direction: "plan", review: "plan", digest: "", note: "",
+  approval: "bad", injection: "warn"};
+function flowSteps(rows) {
+  // 每个 worker 各自成步：think 开一步，tool_call 填进去（已有命令就另起一步），tool_result 收尾；其它类型是独立的"节点"
+  const out = [], open = {};
+  for (const e of rows) {
+    if (e.type === "ask" || e.type === "answer") continue;
+    const k = e.agent || "";
+    if (e.type === "think") { open[k] = {kind: "step", agent: k, at: e.created_at, id: e.id, think: e.content || "", cmd: null, out: null}; out.push(open[k]); }
+    else if (e.type === "tool_call") {
+      if (!open[k] || open[k].cmd !== null) { open[k] = {kind: "step", agent: k, at: e.created_at, id: e.id, think: "", cmd: null, out: null}; out.push(open[k]); }
+      open[k].cmd = evText(e); open[k].cid = e.id;
+    } else if (e.type === "tool_result" && open[k] && open[k].cmd !== null && open[k].out === null) { open[k].out = e.content || ""; open[k].oid = e.id; open[k].end = e.created_at; }
+    else { out.push({kind: "mark", agent: k, at: e.created_at, id: e.id, type: e.type, text: e.content || ""}); if (e.type === "digest") delete open[k]; }
+  }
+  return out;
+}
+function flowLive() {
+  const ws = WORKERS.filter(w => w.state === "working" && w.challenge_id === OPEN_CID);
+  if (!ws.length) return "";
+  return `<div class="flow-live">` + ws.map(w => {
+    const pct = w.max_steps ? Math.min(100, Math.round(100 * (w.steps || 0) / w.max_steps)) : 0;
+    return `<div class="fl-w"><div class="fl-top"><span class="live-dot"></span><b class="mono">${esc(w.name)}</b>
+        <span class="modeltxt">${esc(w.model || "")}</span>${w.runner ? `<span class="tag plan nt">${esc(AGENT_NAME[w.runner] || w.runner)}</span>` : ""}
+        <span class="grow"></span><span class="mono sm">${w.steps || 0}${w.max_steps && !w.runner ? " / " + w.max_steps : ""} <span>步</span> · ${dur(w.elapsed)} · ${money(w.cost)}</span></div>
+      ${w.max_steps && !w.runner ? `<div class="fl-bar"><i style="width:${pct}%"></i></div>` : ""}
+      ${w.direction ? `<div class="sm"><span class="micro">分到的方向</span> <span class="nt">${esc(w.direction)}</span></div>` : ""}
+      ${w.action ? `<div class="fl-now"><span class="micro">正在执行</span> <code class="nt">${esc(firstLine(w.action)).slice(0, 200)}</code></div>` : ""}</div>`;
+  }).join("") + `</div>`;
+}
+function flowCard(s, n) {
+  if (s.kind === "mark") {
+    return `<div class="fs mark ${FLOW_MARK[s.type] || ""}" data-id="${s.id}"><div class="fs-rail"><i></i></div><div class="fs-main">
+      <div class="fs-head"><span class="tag nt ${TYPE_CLS[s.type] || ""}">${TYPE_LABEL[s.type] || esc(s.type)}</span><span class="mono sm muted">${esc(s.agent)} · ${hms(s.at)}</span></div>
+      <div class="fs-text nt">${esc(s.text)}</div></div></div>`;
+  }
+  const long = (s.out || "").split("\n").length > 8 || (s.out || "").length > 700, openOut = EXPANDED.has(s.oid);
+  const took = s.end && s.end - s.at >= 1 ? ` · ${dur(s.end - s.at)}` : "";
+  return `<div class="fs step${s.out === null && s.cmd !== null ? " running" : ""}" data-id="${s.id}"><div class="fs-rail"><b>${n}</b></div><div class="fs-main">
+    <div class="fs-head"><span class="mono sm muted">${esc(s.agent)} · ${hms(s.at)}${took}</span>${s.out === null && s.cmd !== null ? `<span class="tag warn"><span>执行中</span></span>` : ""}</div>
+    ${s.think ? `<div class="fs-think nt">${esc(s.think)}</div>` : ""}
+    ${s.cmd !== null ? `<pre class="fs-cmd nt">${esc(s.cmd)}</pre>` : ""}
+    ${s.out !== null ? `<div class="fs-outwrap"><pre class="fs-out nt${long && !openOut ? " clip" : ""}">${esc(s.out) || `<span class="muted">（无输出）</span>`}</pre>${long ? `<span class="more" onclick="toggleFlowOut(this, ${s.oid})">${openOut ? "收起" : "展开"}</span>` : ""}</div>` : ""}
+  </div></div>`;
+}
+function toggleFlowOut(el, id) {
+  const clipped = el.previousElementSibling.classList.toggle("clip");
+  el.textContent = T(clipped ? "展开" : "收起");
+  if (clipped) EXPANDED.delete(id); else EXPANDED.add(id);
+}
+function renderFlow() {
+  const box = $("flowBox"); if (!box || DRAWER_TAB !== "flow") return;
+  const steps = flowSteps(drawerEvents()).slice(-300);
+  const body = $("dBody"), atBottom = body ? body.scrollHeight - body.scrollTop - body.clientHeight < 80 : true;
+  let n = 0;
+  const html = flowLive() + (steps.length ? `<div class="flow-list">${steps.map(s => flowCard(s, s.kind === "step" ? ++n : 0)).join("")}</div>`
+    : `<div class="empty">这道题还没有解题记录</div>`);
+  if (box.dataset.html === html) return;
+  box.innerHTML = html; box.dataset.html = html;
+  if (body && (atBottom || !box.dataset.init)) { body.scrollTop = body.scrollHeight; box.dataset.init = "1"; }
+}
+// ---- 「提问」页：旁路提问 ----
+function renderAsk() {
+  const box = $("askList"); if (!box || DRAWER_TAB !== "ask") return;
+  const rows = drawerEvents().filter(e => e.type === "ask" || e.type === "answer");
+  const waiting = rows.length && rows[rows.length - 1].type === "ask";
+  const html = (rows.length ? rows.map(e => `<div class="ask-item ${e.type === "ask" ? "q" : "a"}"><span class="meta"><span>${e.type === "ask" ? "提问" : "回答"}</span> · ${hms(e.created_at)}</span>
+      <div class="hint-body nt">${esc(e.content)}</div></div>`).join("") : `<div class="muted sm" style="margin-bottom:10px">还没有提问</div>`)
+    + (waiting ? `<div class="ask-item a wait"><span class="live-dot"></span> <span>正在回答…</span></div>` : "");
+  if (box.dataset.html === html) return;
+  box.innerHTML = html; box.dataset.html = html;
+  box.scrollTop = box.scrollHeight;
+}
+async function sendAsk(cid) {
+  const q = $("askInput").value.trim(); if (!q) return toast("问题为空", "err");
+  $("askBtn").disabled = true;
+  const r = await post(`/api/challenges/${cid}/ask`, {question: q, lang: UI_LANG});
+  if ($("askBtn")) $("askBtn").disabled = false;
+  if (!r.ok) return toast(r.error || "提问失败", "err");
+  $("askInput").value = ""; renderAsk();
 }
 // 日志框：同一份数据只往后追加新来的几条（不重画整个框：展开的输出、选中的文字、滚动位置都不受影响）
 function renderDrawerLog() {
@@ -2197,6 +2459,9 @@ document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
     e.preventDefault(); $("palette").classList.contains("show") ? closePalette() : openPalette(); return;
   }
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && document.activeElement && document.activeElement.id === "askInput" && OPEN_CID) {
+    e.preventDefault(); sendAsk(OPEN_CID); return;
+  }
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && document.activeElement && document.activeElement.id === "hintInput" && OPEN_CID) {
     e.preventDefault(); sendHint(OPEN_CID); return;
   }
@@ -2228,6 +2493,8 @@ async function tick() {
       renderBoard();
       if (TICKS % 10 === 0) loadTimeline();
     } else if (CUR_VIEW === "chal") loadChallenges();
+    // 详情的「过程」页要显示在打的 worker：不在总览页时也刷新 worker 状态
+    if (OPEN_CID && DRAWER_TAB === "flow") { if (CUR_VIEW !== "dash") await loadWorkersQuiet(); renderFlow(); }
     // 正在抽屉里输入（发提示、添加关键信息）时不刷新，避免打断输入
     const ae = document.activeElement, typingInDrawer = ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && $("drawerPanel").contains(ae);
     if (OPEN_CID && !typingInDrawer && DRAWER_TAB !== "writeup") renderDrawer({soft: true});

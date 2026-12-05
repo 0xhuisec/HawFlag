@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -31,6 +32,7 @@ DEFAULTS: dict[str, dict] = {
               "reinforce_after_minutes": 10, "reinforce_after_failures": 1, "schedule_by_points": True,
               "auto_extract": True,
               # 增援分方向 / 审查角色
+              "agent_failover": True, "reinforce_max": 2,
               "reinforce_directions": True, "reviewer_enabled": True, "review_after_minutes": 8,
               "review_interval_minutes": 6, "review_min_steps": 12},
     "security": {"approval": "local", "approval_timeout": 600, "approval_rules": [], "injection_guard": True},
@@ -40,8 +42,10 @@ DEFAULTS: dict[str, dict] = {
     "ctfd": {"base_url": "", "token": ""},
     "flag": {"regex": r"(flag|FLAG|ctf|CTF)\{[^}]{1,200}\}"},
     "writeup": {"auto": True, "langs": ["zh"]},
+    "vps": {"enabled": False, "host": "", "port": 22, "user": "root", "ssh_key": "", "public_ip": "",
+            "ports": "", "workdir": "/tmp/hawflag", "note": ""},
 }
-SECRET_FIELDS = {"api_key", "token"}
+SECRET_FIELDS = {"api_key", "token", "ssh_key"}
 
 
 def _scope(bb: Blackboard) -> str:
@@ -162,6 +166,8 @@ async def build_config(bb: Blackboard, workdir: str, db_path: str, skill_dir: st
         auto_extract=bool(swarm_d.get("auto_extract", True)),
         events_max_days=_num(swarm_d.get("events_max_days"), 0),
         reinforce_directions=_flag(swarm_d.get("reinforce_directions"), True),
+        agent_failover=_flag(swarm_d.get("agent_failover"), True),
+        reinforce_max=max(1, min(8, int(_num(swarm_d.get("reinforce_max"), 2) or 2))),
         reviewer_enabled=_flag(swarm_d.get("reviewer_enabled"), True),
         review_after_minutes=max(0.0, _num(swarm_d.get("review_after_minutes"), 8)),
         # 间隔太短会每轮都审查同一个会话、白烧钱：最短 1 分钟
@@ -183,7 +189,18 @@ async def build_config(bb: Blackboard, workdir: str, db_path: str, skill_dir: st
     return Config(solver=solver, triage=triage, swarm=swarm, runtime=runtime,
                   flag_regex=flag_d.get("regex") or DEFAULTS["flag"]["regex"], ctfd=ctfd,
                   sync=sync, security=await build_security(bb), sandbox=await build_sandbox(bb), notify=await notify_channels(bb),
-                  writeup=await build_writeup(bb))
+                  writeup=await build_writeup(bb), vps=await build_vps(bb))
+
+
+async def build_vps(bb: Blackboard):
+    from .vps import VpsConfig
+    d = await _group(bb, "vps")
+    return VpsConfig(
+        enabled=bool(d.get("enabled", False)), host=str(d.get("host") or "").strip(),
+        port=int(_num(d.get("port"), 22) or 22), user=str(d.get("user") or "root").strip() or "root",
+        ssh_key=secrets_store.resolve(d.get("ssh_key")) or "",
+        public_ip=str(d.get("public_ip") or "").strip(), ports=str(d.get("ports") or "").strip(),
+        workdir=str(d.get("workdir") or "/tmp/hawflag").strip() or "/tmp/hawflag", note=str(d.get("note") or "").strip())
 
 
 async def build_writeup(bb: Blackboard) -> WriteupConfig:
@@ -526,6 +543,52 @@ async def _platforms(bb: Blackboard) -> list[dict]:
     return []
 
 
+# ---- 自定义平台模板：AI 识别成功的接口映射，存下来当一种"平台类型"选 ----
+TEMPLATE_PREFIX = "tpl:"
+MAX_TEMPLATES = 40
+
+
+async def platform_templates(bb: Blackboard) -> list:
+    raw = await bb.get_setting("platform_templates")
+    try:
+        lst = json.loads(raw) if raw else []
+    except json.JSONDecodeError:
+        lst = []
+    return [t for t in lst if isinstance(t, dict) and t.get("id") and isinstance(t.get("config"), dict)] \
+        if isinstance(lst, list) else []
+
+
+async def save_platform_template(bb: Blackboard, name: str, config: dict, host: str = "", model: str = "") -> dict:
+    """存一个模板。同一个站点再识别一次 = 覆盖原来的（id 不变，已经在用它的连接不受影响）。"""
+    lst = await platform_templates(bb)
+    host = (host or "").lower()[:120]
+    name = (name or host or "custom").strip()[:60]
+    old = next((t for t in lst if host and t.get("host") == host), None)
+    rec = {"id": old["id"] if old else "t" + os.urandom(4).hex(), "name": name, "host": host,
+           "config": config, "model": (model or "")[:80], "created_at": time.time()}
+    lst = [t for t in lst if t["id"] != rec["id"]] + [rec]
+    await bb.set_setting("platform_templates", json.dumps(lst[-MAX_TEMPLATES:]))
+    return rec
+
+
+async def delete_platform_template(bb: Blackboard, tid: str) -> bool:
+    lst = await platform_templates(bb)
+    keep = [t for t in lst if t["id"] != tid]
+    if len(keep) == len(lst):
+        return False
+    await bb.set_setting("platform_templates", json.dumps(keep))
+    return True
+
+
+async def platform_type_list(bb: Blackboard, builtin: list) -> list:
+    """页面「平台类型」下拉：内置类型 + 识别出来的自定义平台。"""
+    out = list(builtin)
+    for t in await platform_templates(bb):
+        out.append({"id": TEMPLATE_PREFIX + t["id"], "name": t["name"], "fields": ["base_url", "cookie", "token"],
+                    "hint": "", "template": True, "host": t.get("host", ""), "config": t["config"]})
+    return out
+
+
 async def build_platforms(bb: Blackboard) -> dict:
     """返回 {conn_id: 连接原始配置(含解析后的密钥)}，供后端实例化平台适配器。"""
     out = {}
@@ -555,7 +618,12 @@ async def update_platforms(bb: Blackboard, items: list) -> None:
     rows = _plan_ids(items, "p")
     # 非空=更新；空=保留原连接已存的密钥（避免编辑时手滑清空）
     secrets = _plan_secrets(rows, old, tuple(PLAT_SECRETS))
+    templates = {TEMPLATE_PREFIX + t["id"]: t["config"] for t in await platform_templates(bb)}
     for (cid, orig, c), sec_vals in zip(rows, secrets):
+        # 选的是识别出来的自定义平台：把它的接口映射抄进连接里。之后模板被删，这条连接照样能用
+        if str(c.get("type", "")).startswith(TEMPLATE_PREFIX):
+            tpl = templates.get(c["type"])
+            c = {**c, "config": tpl if tpl is not None else (old.get(orig) or {}).get("config") or c.get("config") or {}}
         if orig == cid:
             kept.add(cid)
         elif orig in old:

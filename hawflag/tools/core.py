@@ -712,6 +712,58 @@ async def _give_up(ctx: ToolContext, args: dict) -> str:
     return "已结束本次会话。"
 
 
+async def _vps_client(ctx: ToolContext):
+    """返回 (client, None) 或 (None, 错误字符串)。known_hosts 放在工作区根目录，整轮解题复用。"""
+    from .. import vps as vpsmod
+    cfg = getattr(ctx.config, "vps", None)
+    if cfg is None or not cfg.ready:
+        return None, "[error] 没有配置公网 VPS（在「配置 → 公网 VPS」里填主机和私钥并开启）"
+    root = os.path.dirname(os.path.abspath(ctx.config.runtime.db_path)) or ctx.workdir
+    kh = os.path.join(root, "vps_known_hosts")
+    return vpsmod.VpsClient(cfg, kh), None
+
+
+async def _vps_exec(ctx: ToolContext, args: dict) -> str:
+    cmd = str(args.get("command", "")).strip()
+    if not cmd:
+        return "[error] command 为空"
+    client, err = await _vps_client(ctx)
+    if err:
+        return err
+    background = bool(args.get("background"))
+    try:
+        timeout = int(args.get("timeout") or 60)
+    except (TypeError, ValueError):
+        timeout = 60
+    label = f"[VPS{' 后台' if background else ''}] $ {cmd}"
+    await ctx.bb.add_event(ctx.agent_name, "tool_call", label, ctx.challenge.id)
+    denied = await require_approval(ctx, f"ssh {client.cfg.address}: {cmd}")
+    if denied:
+        return denied
+    code, out = await client.exec(cmd, timeout=timeout, background=background)
+    scan_flags(ctx, out)
+    return f"[exit={code}]\n{out}"
+
+
+async def _vps_upload(ctx: ToolContext, args: dict) -> str:
+    path = str(args.get("path", "")).strip()
+    if not path:
+        return "[error] path 为空"
+    client, err = await _vps_client(ctx)
+    if err:
+        return err
+    full = _resolve(ctx, path)
+    if full is None or not os.path.isfile(full):
+        return f"[error] 找不到文件：{path}（只能上传本题工作目录 / 附件目录里的文件）"
+    from .. import vps as vpsmod
+    if os.path.getsize(full) > vpsmod.MAX_UPLOAD:
+        return f"[error] 文件太大（上限 {vpsmod.MAX_UPLOAD // (1024*1024)}MB）"
+    name = os.path.basename(path.replace("\\", "/")) or "upload.bin"
+    await ctx.bb.add_event(ctx.agent_name, "tool_call", f"[VPS] 上传 {name}", ctx.challenge.id)
+    code, out = await client.upload(full, name)
+    return out if code == 0 else f"[error] 上传失败：{out}"
+
+
 def build_core_tools() -> list[Tool]:
     from .category import build_category_tools
     return [
@@ -780,4 +832,19 @@ def build_core_tools() -> list[Tool]:
         Tool("recall", "列出本题已记下的结构化关键信息（可用 kind 过滤）。",
              {"type": "object", "properties": {"kind": {"type": "string"}}},
              _recall),
+        Tool("vps_exec",
+             "在配置好的公网 VPS 上执行一条命令（通过 SSH）。用于需要公网出口的步骤：接收题目服务器的回连数据、"
+             "托管文件让题目去取、临时起一个公网可达的服务做验证。要长期运行的监听进程设 background=true 放后台，"
+             "再用本工具读它的日志文件看有没有数据进来。没配置 VPS 时会返回提示。",
+             {"type": "object", "properties": {
+                 "command": {"type": "string", "description": "在 VPS 上执行的命令"},
+                 "background": {"type": "boolean", "description": "true=放后台长期运行（输出写到日志文件），立即返回"},
+                 "timeout": {"type": "integer", "description": "超时秒数，可选（默认 60）"}},
+              "required": ["command"]},
+             _vps_exec),
+        Tool("vps_upload",
+             "把本题工作目录里的一个文件上传到公网 VPS（比如要托管给题目去下载的 payload 文件）。",
+             {"type": "object", "properties": {"path": {"type": "string", "description": "本题工作目录/附件目录中的文件路径"}},
+              "required": ["path"]},
+             _vps_upload),
     ] + build_category_tools()

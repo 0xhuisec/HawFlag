@@ -105,6 +105,7 @@ class Swarm:
         self._agent_clients: list = []     # 外部 agent 每次尝试一个记账客户端：结束时的 Token 汇总要算上它们
         self._aux_cache: dict[tuple, LLMClient] = {}   # 规划 / 审查用的客户端（只试一次，不长时间重试退避）
         self._reviewed: dict = {}          # attempt_id -> 上次审查的时间（同一会话按间隔审查，不重复刷）
+        self._agent_failed: dict = {}      # 题目 id -> 外部 agent 在这道题上异常结束的次数（到了就转给 LLM）
 
     IDLE_POLL = 2.0
     REVIEW_POLL = 30.0      # 秒：审查循环多久看一次在打的会话
@@ -315,12 +316,13 @@ class Swarm:
                     # 否则它离开 pending 后再也不会被分类，以后每次都按 unknown 打
                     self._untriaged.add(c.id)
                 return c, "claim"
-        # 2) 增援：值得多派一个 worker 的在打题目（原子 join，上限 2，防并发超额）
-        if self.cfg.swarm.reinforce:
+        # 2) 增援：值得多派一个 worker 的在打题目（原子 join，上限可配置，防并发超额）
+        cap = max(1, int(getattr(self.cfg.swarm, "reinforce_max", 2) or 2))
+        if self.cfg.swarm.reinforce and cap > 1:
             for c in challenges:
-                if (c.status == Status.RUNNING and c.assigned < 2 and self._model_usable(c)
+                if (c.status == Status.RUNNING and c.assigned < cap and self._model_usable(c)
                         and await self._wants_help(c, endgame)):
-                    if await self.bb.join_challenge(c.id, cap=2):
+                    if await self.bb.join_challenge(c.id, cap=cap):
                         return c, "join"
         return None, None
 
@@ -491,6 +493,11 @@ class Swarm:
             worker_index = max(0, fresh.assigned - 1) + failures
             # 路由到外部 agent（Claude Code / Codex）：跑 CLI，不用故障转移池
             agent_prof = self.models.resolve_agent(fresh.category, fresh.model_profile)
+            if agent_prof is not None:
+                why = self._agent_failover_reason(fresh, agent_prof)
+                if why:
+                    await self.bb.add_event(name, "note", f"{agent_prof.label} {why}，这次改用模型库里的 LLM 接着打", fresh.id)
+                    agent_prof = None
             if agent_prof is not None:
                 endpoints = [agent_prof.endpoint]
                 client = AgentClient(agent_prof)
@@ -749,12 +756,33 @@ class Swarm:
     def _ep_key(ep) -> tuple:
         return (getattr(ep, "base_url", ""), getattr(ep, "model", ""))
 
+    AGENT_FAILOVER_AFTER = 1     # 外部 agent 在同一道题上异常结束这么多次后，转给 LLM
+
+    def _fallback_llm(self, c: Challenge) -> list:
+        """外部 agent 用不了时可以顶上的 LLM 端点（有 Key、眼下没在退避的）。"""
+        if not getattr(self.cfg.swarm, "agent_failover", True):
+            return []
+        now = time.time()
+        return [e for e in self.models.resolve(c.category, c.model_profile, 0)
+                if getattr(e, "api_key", "") and self._ep_down.get(self._ep_key(e), 0) <= now]
+
+    def _agent_failover_reason(self, c: Challenge, ap) -> str:
+        """这道题本来路由到外部 agent：现在该不该改用 LLM。返回原因（空=照常用 agent）。"""
+        if not self._fallback_llm(c):
+            return ""
+        if self._ep_down.get(self._ep_key(ap.endpoint), 0) > time.time():
+            return "暂时不可用"
+        n = self._agent_failed.get(c.id, 0)
+        return f"在这道题上已经异常结束 {n} 次" if n >= self.AGENT_FAILOVER_AFTER else ""
+
     def _model_usable(self, c: Challenge) -> bool:
         """这道题路由到的模型（主用 + 故障转移池）里还有没有眼下可用的。"""
         ap = self.models.resolve_agent(c.category, c.model_profile)
         eps = [ap.endpoint] if ap is not None else self.models.resolve(c.category, c.model_profile, 0)
         now = time.time()
-        return not eps or any(self._ep_down.get(self._ep_key(e), 0) <= now for e in eps)
+        if not eps or any(self._ep_down.get(self._ep_key(e), 0) <= now for e in eps):
+            return True
+        return ap is not None and bool(self._fallback_llm(c))     # agent 不可用，但有 LLM 可以顶上
 
     async def _llm_unavailable(self, name: str, endpoints: list, err: Exception) -> None:
         """这次用到的模型全都不可用：这些模型一段时间内不再派题（连续出现时翻倍，最长 5 分钟）。
@@ -792,6 +820,12 @@ class Swarm:
                     self._ep_backoff.pop(k, None)
                     self._ep_down.pop(k, None)
                     self._ep_marked.pop(k, None)
+        if isinstance(client, AgentClient):
+            # 外部 agent 自己出的问题（重开会话也没救回来）：记下来，下次这道题转给 LLM
+            if reason in ("agent_error", "error"):
+                self._agent_failed[fresh.id] = self._agent_failed.get(fresh.id, 0) + 1
+            elif reason == "solved":
+                self._agent_failed.pop(fresh.id, None)
         solved = reason == "solved"
         await self.bb.finish_attempt(
             attempt_id, reason=reason[:200], steps=result.steps if result else progress.get("steps", 0),
