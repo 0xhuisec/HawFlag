@@ -245,3 +245,19 @@ def test_api_respond_text_running_delivers_live_no_reopen(data_dir):
     c, hints = asyncio.run(check())
     assert c.status == Status.RUNNING                                              # 在打的不重开
     assert any("session=abc" in h.content for h in hints)
+
+
+def test_api_challenge_detail_includes_open_assists(data_dir):
+    import asyncio
+    client, bb = _client_bb(data_dir)
+
+    async def seed():
+        cid = await bb.add_challenge("a", category="web")
+        await bb.add_assist(cid, "s1", "cookie", "need cookie", waiting=True)
+        a2 = await bb.add_assist(cid, "s1", "info", "need2")
+        await bb.answer_assist(a2, "done", "", "alice")        # 已回填的不进 open 列表
+        return cid
+    cid = asyncio.run(seed())
+    d = client.get(f"/api/challenges/{cid}").json()
+    assert "assists" in d and len(d["assists"]) == 1
+    assert d["assists"][0]["kind"] == "cookie" and d["assists"][0]["status"] == "open"

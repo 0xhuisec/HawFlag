@@ -945,6 +945,7 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
         return {"challenge": vars(c),
                 "attempts": [vars(a) for a in await bb.attempts_for(cid, limit=30)],
                 "hints": [vars(h) for h in await bb.hints_after(cid, 0)],
+                "assists": await bb.assists_for(cid, "open"),
                 "files": files, "injection": detect_injection(c.description),
                 "writeups": await bb.writeup_langs_for(cid)}
 

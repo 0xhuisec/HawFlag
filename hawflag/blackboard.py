@@ -834,6 +834,16 @@ class Blackboard:
         self._conn.commit()
         return cur.rowcount > 0
 
+    @_offload
+    def assists_for(self, challenge_id: int, status: str = "open") -> list[dict]:
+        """某道题的求助（题目详情用）。status 为空=全部状态。"""
+        sql = ("SELECT a.*, c.name AS challenge, c.category AS category, c.status AS challenge_status"
+               " FROM assists a LEFT JOIN challenges c ON c.id=a.challenge_id"
+               " WHERE a.challenge_id=?" + (" AND a.status=?" if status else "")
+               + " ORDER BY a.waiting DESC, a.id DESC")
+        rows = self._conn.execute(sql, ((challenge_id, status) if status else (challenge_id,))).fetchall()
+        return [dict(r) for r in rows]
+
     # ---- attempts（会话记录：阶段总结 / 模型战绩 / 预算）----
     @_offload
     def start_attempt(self, challenge_id: int, agent: str, model: str, category: str,

@@ -1625,6 +1625,10 @@ async function renderDrawer(opts = {}) {
   const tabs = [["info", "概览", ""], ["flow", "过程", ""], ["ask", "提问", ""], ["attempts", "尝试", d.attempts.length],
     ["findings", "关键信息", FD.cid === cid && FD.items ? FD.items.length || "" : ""], ["files", "附件", (d.files || []).length], ["log", "日志", ""],
     ["writeup", "题解", (d.writeups || []).length || ""]];
+  const assistBanner = (d.assists && d.assists.length)
+    ? `<div style="margin:10px 0"><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;color:#c80">${ic("chat")}<b>待处理求助</b><span class="tag">${d.assists.length}</span></div>`
+      + d.assists.map(a => assistCard(a, can("operator"))).join("") + `</div>`
+    : "";
   const html = `
     <div class="d-head"><div class="d-top"><span class="d-id">#${c.id}</span>${catTag(c.category)}${stTag(c.status)}
         <button class="btn sm ghost icon d-x" onclick="closeDrawer()" title="关闭详情">${ic("x")}</button></div>
@@ -1634,6 +1638,7 @@ async function renderDrawer(opts = {}) {
       <div><span>难度</span><b>${esc(c.difficulty)}</b></div><div><span>优先级</span><b>${c.priority}</b></div>
       <div><span>花费</span><b>${money(c.cost_usd)}</b></div><div><span>在打</span><b>${c.assigned}</b></div></div>
     <div class="d-acts need-operator">${acts.join("")}</div>
+    ${assistBanner}
     <div class="tabs">${tabs.map(([k, l, n]) => `<button class="${DRAWER_TAB === k ? "on" : ""}" data-tab="${k}" onclick="setDrawerTab('${k}')">${l}<span class="n">${n}</span></button>`).join("")}</div>
     <div class="d-body" id="dBody">${drawerBody(d)}</div>`;
   const same = DRAWER_SHOWN.cid === cid && DRAWER_SHOWN.tab === DRAWER_TAB && $("dBody");
@@ -2129,13 +2134,17 @@ async function respondAssist(id) {
   if (r.ok) {
     toast(r.reopened ? "已回填，并重开了该题" : "已回填，已发给 agent", "ok");
     loadAssists(); loadStats();
+    if (OPEN_CID) renderDrawer();              // 从题目详情回填的：横幅里这条随即消失
   } else toast(r.error || "失败", "err");
 }
 
 async function dismissAssist(id) {
   if (!(await uiConfirm("忽略这条求助？agent 不会收到这次回填。", {okText: "忽略", danger: true}))) return;
   const r = await post(`/api/assists/${id}/dismiss`);
-  if (r.ok) { toast("已忽略", "ok"); loadAssists(); loadStats(); } else toast(r.error || "失败", "err");
+  if (r.ok) {
+    toast("已忽略", "ok"); loadAssists(); loadStats();
+    if (OPEN_CID) renderDrawer();
+  } else toast(r.error || "失败", "err");
 }
 
 // ======== 工具库 ========

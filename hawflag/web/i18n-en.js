@@ -5,6 +5,7 @@
   const dict = {
     // 人工协助台
     "人工协助": "Assist",
+    "待处理求助": "Pending requests",
     "agent 卡在没法自动化的地方时（要 Cookie / 登录态、要下载某个资源、要一条关键信息）会在这里求助；你回填后它就能接着做。标了「等待中」的是它正停下等你":
       "When an agent gets stuck on something it can't automate (needs a cookie / session, a resource downloaded, or one key piece of info) it asks for help here; fill it in and it continues. \"Waiting\" means it is paused waiting for you.",
     "Cookie / 登录态": "Cookie / session",
