@@ -48,6 +48,7 @@ _OUTPUT_SLACK = 2000             # 工具输出上限之外，给末尾的提示
 # 重复操作检测：同样的调用 / 同样的输出反复出现时提醒换思路，仍然重复就结束这次尝试（记为 loop）
 REPEAT_WINDOW = 12               # 在最近多少次调用里统计完全相同的调用
 REPEAT_WARN, REPEAT_STOP = 3, 5
+SPRINT_STEPS = 6                 # 一次会话最后这么多步进入"收尾冲刺"：催模型直接产出并提交，别再探索
 # 同样的调用、不管输出：输出里常有一两处每次都变（Date 头、Set-Cookie、随机 nonce、耗时），
 # 只按"调用+输出"计数就永远抓不到原地打转。门槛比完全相同的调用高一些，给正常的轮询（等服务起来、看日志）留余地
 CALL_REPEAT_WARN, CALL_REPEAT_STOP = 5, 8
@@ -222,6 +223,7 @@ async def run_agent_loop(
     idle_nudges = 0  # 连续"只说话不动手"的次数
     image_msgs: list = []   # 带图片的消息下标：模型看过一次后换成文字占位
     last_findings = ""      # 上次注入的 findings 备忘内容（变化时才重新注入，避免重复）
+    sprinted = False        # 收尾冲刺提示只发一次
 
     def finish(reason: str, steps: int) -> AgentResult:
         return AgentResult(reason, steps, final_text, messages)
@@ -231,6 +233,14 @@ async def run_agent_loop(
             reason = await should_stop()
             if reason:
                 return finish(reason, step)
+        # 收尾冲刺：步数快用尽时提醒模型别再做探索性操作，立刻基于当前最优假设产出并提交，
+        # 避免像比赛里那样把 40 步全花在摸接口 / 反复读同一个文件、却从不收口到最终 payload。
+        if not sprinted and max_steps > SPRINT_STEPS * 2 and step >= max_steps - SPRINT_STEPS:
+            sprinted = True
+            messages.append({"role": "user", "content":
+                f"[swarm] ⏳ 本次尝试只剩约 {max_steps - step} 步就要结束。现在不要再做探索性操作，"
+                "基于目前最可能正确的假设，直接写出并运行 exploit / 构造 payload / 发起利用，拿到 flag 就立刻 submit_flag。"
+                "如果确实还缺一个关键值，就用这几步集中把它拿到，别再重复已经做过的检查。"})
         prune_processes(ctx)
         await _inject_hints(ctx, messages)
         _trim_history(messages, budget=budget.chars)

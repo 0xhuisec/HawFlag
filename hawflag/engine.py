@@ -491,6 +491,13 @@ class Swarm:
             # 按 单题指定 > 题型 > 默认 解析模型；增援的第 N 个 worker、以及第 N 次重试都轮到不同模型
             failures = await self.bb.failed_attempts(fresh.id)
             worker_index = max(0, fresh.assigned - 1) + failures
+            # 难题 / 增援 / 重试：这次会话多给些步数。比赛里大量尝试都卡在 max_steps 却没收尾——
+            # hard 题本来就需要更长的利用链，固定 40 步根本不够，反复撞墙重开只是空转烧 token。
+            base_steps = int(self.cfg.swarm.max_steps)
+            bonus = float(getattr(self.cfg.swarm, "reinforce_step_bonus", 1.5) or 1.0)
+            step_budget = base_steps
+            if bonus > 1.0 and (mode == "join" or failures > 0 or fresh.difficulty == "hard"):
+                step_budget = int(base_steps * bonus)
             # 路由到外部 agent（Claude Code / Codex）：跑 CLI，不用故障转移池
             agent_prof = self.models.resolve_agent(fresh.category, fresh.model_profile)
             if agent_prof is not None:
@@ -530,7 +537,7 @@ class Swarm:
             self.workers[name] = {"name": name, "state": "working", "challenge_id": fresh.id,
                                   "challenge": fresh.name, "category": fresh.category, "mode": mode,
                                   "model": endpoints[0].model, "attempt_id": attempt_id, "started": started,
-                                  "max_steps": self.cfg.swarm.max_steps, "direction": direction, "runner": runner,
+                                  "max_steps": step_budget, "direction": direction, "runner": runner,
                                   "action": "", "action_at": 0, "progress": progress, "client": client}
             sandbox = None
             sb_cfg = getattr(self.cfg, "sandbox", None)
@@ -558,6 +565,8 @@ class Swarm:
                     notify=self._notifier_for(fresh), sandbox=sandbox, direction=direction, progress=progress))
             else:
                 extra = {"direction": direction} if direction and _accepts_kw(solve_challenge, "direction") else {}
+                if step_budget != base_steps and _accepts_kw(solve_challenge, "max_steps"):
+                    extra["max_steps"] = step_budget
                 task = asyncio.ensure_future(solve_challenge(
                     fresh, self.cfg, self.bb, client,
                     self.registry, self.skills, name, platform=self._platform_for(fresh),

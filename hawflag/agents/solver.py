@@ -79,6 +79,7 @@ async def solve_challenge(
     notify=None,
     sandbox=None,
     direction: str = "",
+    max_steps: int = 0,
 ) -> AgentResult:
     # 每题独立工作目录；把附件软链/拷贝进来由 engine 预处理
     workdir = os.path.join(config.runtime.workdir, f"c{challenge.id}")
@@ -134,7 +135,9 @@ async def solve_challenge(
     if rejected:
         user += "以下 flag 已被平台判为错误，不要再提交：\n" + "\n".join(f"- {f}" for f in rejected) + "\n\n"
     if findings_text:
-        user += f"本题已确认的关键信息（结构化记忆，可用 recall 查看 / remember 追加）：\n{findings_text}\n\n"
+        user += ("本题已确认的关键信息（结构化记忆，可用 recall 查看 / remember 追加）。"
+                 "⚠ 这些是之前已经验证过的事实，直接当成已知条件用，不要再花步数重新验证一遍，"
+                 "把精力放在基于它们推进到产出 payload / 拿 flag：\n" + findings_text + "\n\n")
     if direction.strip():
         user += (f"你的分工（本次请重点推进这个方向，别和队友重复）：\n{direction.strip()}\n\n")
     if teammate_text:
@@ -142,7 +145,9 @@ async def solve_challenge(
     if hint_text:
         user += f"已有提示：\n{hint_text}\n\n"
     if digest_text:
-        user += f"之前的尝试没有解出，以下是阶段总结，避免重复走不通的路：\n{digest_text}\n\n"
+        user += ("之前的尝试没有解出，以下是阶段总结。把里面「已确认的事实」当成已知条件直接用，"
+                 "不要重复走它们标出的死路，也不要从头把题再摸一遍；从「建议的下一步」接着往前推：\n"
+                 + digest_text + "\n\n")
     user += "先 list_files 看附件，再开始。拿到 flag 就 submit_flag。"
 
     ctx = ToolContext(config=config, bb=bb, challenge=challenge,
@@ -160,7 +165,8 @@ async def solve_challenge(
     ctx.last_hint_id = hints[-1].id if hints else 0
 
     # 接着上次被中断（停止 / 暂停 / 出错）的会话继续，而不是从头开始
-    initial, resume_note, max_steps, done_steps = None, "", config.swarm.max_steps, 0
+    base_steps = max_steps if max_steps and max_steps > 0 else config.swarm.max_steps
+    initial, resume_note, max_steps, done_steps = None, "", base_steps, 0
     taken = await bb.take_resumable_state(challenge.id, attempt_id) if attempt_id else None
     if taken:
         from_id, why, raw = taken
@@ -179,7 +185,8 @@ async def solve_challenge(
             await bb.set_attempt_resumed(attempt_id, from_id)
             await bb.add_event(agent_name, "note", f"接着第 {from_id} 次尝试（{why}）的会话继续", challenge.id)
             resume_note = (f"[系统] 这次会话接着上次被中断（{why}）的会话继续。之前开的交互会话和后台进程都已关闭，"
-                           "需要的话重新建立。先用一两句话回顾已有进展，再继续推进。")
+                           "需要的话重新建立。用一两句话回顾已确认的进展即可，然后直接从上次的下一步继续推进——"
+                           "不要把已经验证过的东西重新再查一遍，优先把手头线索收口到 exploit / payload。")
 
     steps_done = {"n": done_steps if initial else 0}   # 续打时接着累计，再次中断后剩余步数才算得对
 

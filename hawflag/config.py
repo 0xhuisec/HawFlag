@@ -205,11 +205,12 @@ class Models:
 @dataclass
 class SwarmConfig:
     concurrency: int = 4
-    max_steps: int = 40
+    max_steps: int = 80
     step_timeout: int = 90
     challenge_budget_usd: float = 0.0
     reinforce: bool = True
-    history_tokens: int = 20000     # 单次会话对话历史的 token 上限（超出后从最旧的工具输出开始省略）
+    history_tokens: int = 48000     # 单次会话对话历史的 token 上限（超出后从最旧的工具输出开始省略）
+    reinforce_step_bonus: float = 1.5   # 增援 / 重试 / hard 题的这次会话多给多少倍步数（难题需要更长链路才收尾）
     total_budget_usd: float = 0.0   # 整场比赛的花费上限（0=不限），到了自动停止
     end_time: float = 0.0           # 比赛结束时间（Unix 秒，0=不设），到点自动停止
     endgame_minutes: float = 30.0   # 结束前多少分钟进入冲刺：不再开打没碰过的难题，所有在打的题都可以增援
@@ -318,8 +319,10 @@ class Config:
         swarm_d = raw.get("swarm", {})
         swarm = SwarmConfig(
             concurrency=int(swarm_d.get("concurrency", 4)),
-            max_steps=int(swarm_d.get("max_steps", 40)),
+            max_steps=int(swarm_d.get("max_steps", 80)),
             step_timeout=int(swarm_d.get("step_timeout", 90)),
+            history_tokens=int(swarm_d.get("history_tokens", 48000)),
+            reinforce_step_bonus=float(swarm_d.get("reinforce_step_bonus", 1.5) or 1.5),
             challenge_budget_usd=float(swarm_d.get("challenge_budget_usd", 0.0)),
             reinforce=bool(swarm_d.get("reinforce", True)),
             reinforce_directions=bool(swarm_d.get("reinforce_directions", True)),
