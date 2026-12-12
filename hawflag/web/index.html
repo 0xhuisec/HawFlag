@@ -478,7 +478,7 @@
                 </div>
                 <span class="sec-label">按题型指定（留空=用默认）</span>
                 <div class="cat-grid" id="r_cats"></div>
-                <span class="sec-label" style="margin-top:16px">故障转移池（勾选的模型按顺序作备用；也用于增援难题时换模型）</span>
+                <span class="sec-label" style="margin-top:16px">故障转移 / 增援战队池（勾选的模型按顺序作备用；增援时每个 worker 轮到池里不同的一个；可勾选外部 agent 强模型，实现弱模型主攻、强模型增援的多模型解题）</span>
                 <div class="pool" id="r_pool"></div>
                 <div class="row" style="margin-top:14px">
                   <div class="f"><label>按战绩选模型</label><select id="r_auto">
@@ -510,6 +510,7 @@
                 <div class="f"><label>增援 / 重试时分配不同方向</label><select id="w_rdir"><option value="true">开</option><option value="false">关</option></select></div>
                 <div class="f"><label>同一道题最多几个 worker 同时打</label><input id="w_rmax" type="number" min="1" max="8"></div>
                 <div class="f"><label>外部 agent 异常时转给其它模型</label><select id="w_afo"><option value="true">开</option><option value="false">关</option></select></div>
+                <div class="f"><label>多模型齐攻难题（难题立刻多派池里不同模型并发同打）</label><select id="w_blitz"><option value="false">关</option><option value="true">开</option></select></div>
               </div>
               <div class="row">
                 <div class="f"><label>审查在打的会话</label><select id="w_review"><option value="true">开</option><option value="false">关</option></select></div>

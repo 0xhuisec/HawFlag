@@ -173,6 +173,39 @@ class Models:
             ids = ids[k:] + ids[:k]
         return [self.get(i).endpoint for i in ids if self.get(i)]
 
+    def _team_ids(self, category: str = "", challenge_pid: str = "") -> list:
+        """增援"战队"轮换序列：主用 + 故障转移池，去重保留存在的，保持顺序。
+        和 resolve 不同，这里**保留外部 agent 条目**——池里放了强模型 agent 时，增援的 worker 能轮到它。"""
+        primary = self._primary(category, challenge_pid)
+        seen, out = set(), []
+        for i in [primary] + list(self.routing.pool):
+            if i and i not in seen and self.get(i):     # get 而非 get_llm：agent 也算
+                seen.add(i); out.append(i)
+        return out
+
+    def worker_profile(self, category: str = "", challenge_pid: str = "",
+                       worker_index: int = 0) -> Optional[ModelProfile]:
+        """这道题第 worker_index 个 worker 该用的模型条目（可能是 LLM，也可能是 agent）。
+        主用 + 池组成战队，增援 / 重试时按 worker_index 轮到不同的一个——这才是真正的"多模型解题"。
+        worker_index=0 恒为主用（向后兼容）。"""
+        ids = self._team_ids(category, challenge_pid)
+        if not ids:
+            llm = self._llm_profiles()
+            return llm[0] if llm else None
+        if worker_index and len(ids) > 1:
+            k = worker_index % len(ids)
+            ids = ids[k:] + ids[:k]
+        return self.get(ids[0])
+
+    def llm_failover(self, primary_id: str, category: str = "", challenge_pid: str = "") -> list:
+        """给定选中的 LLM 条目 id，返回 [它] + 池里其余 LLM 条目的端点（供单个 worker 内部故障转移）。
+        池里的 agent 条目在这里被跳过（agent 不参与单 worker 的故障转移，只作为战队的一员整槽轮换）。"""
+        ids = self._valid([primary_id] + list(self.routing.pool))
+        if not ids:
+            llm = self._llm_profiles()
+            ids = [llm[0].id] if llm else []
+        return [self.get(i).endpoint for i in ids if self.get(i)]
+
     def writeup_endpoints(self) -> list:
         """写题解用的有序端点：指定的题解模型（没指定就用解题默认模型），再拼上故障转移池。agent 条目跳过。"""
         ids = self._valid([self.routing.writeup or self.routing.solver] + list(self.routing.pool))
@@ -223,6 +256,7 @@ class SwarmConfig:
     reinforce_directions: bool = True       # 增援 / 重试开打前先用便宜模型分配一个和队友不同的方向
     agent_failover: bool = True             # 外部 agent 不可用 / 反复异常时，这道题转给模型库里的 LLM 接着打
     reinforce_max: int = 2                  # 同一道题最多同时有几个 worker 在打（含增援）
+    multi_model_blitz: bool = False         # 多模型齐攻（默认关）：开后难题立刻多派不同模型并发同打，并把并发上限抬到战队规模
     reviewer_enabled: bool = True           # 定期审查在打的会话，打转时发换方向建议
     review_after_minutes: float = 8.0       # 会话开打满这么久才审查
     review_interval_minutes: float = 6.0    # 同一会话两次审查的最短间隔
@@ -323,6 +357,7 @@ class Config:
             step_timeout=int(swarm_d.get("step_timeout", 90)),
             history_tokens=int(swarm_d.get("history_tokens", 48000)),
             reinforce_step_bonus=float(swarm_d.get("reinforce_step_bonus", 1.5) or 1.5),
+            multi_model_blitz=bool(swarm_d.get("multi_model_blitz", False)),
             challenge_budget_usd=float(swarm_d.get("challenge_budget_usd", 0.0)),
             reinforce=bool(swarm_d.get("reinforce", True)),
             reinforce_directions=bool(swarm_d.get("reinforce_directions", True)),

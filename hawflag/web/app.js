@@ -514,7 +514,8 @@ async function detectAgents(btn) {
 let ROUTING = {solver: "", triage: "", by_category: {}, pool: [], auto: "off", auto_goal: "rate", auto_min_attempts: 3};
 // useState=true：按已保存的路由填（加载配置时）；否则保留页面上当前的选择（增删 / 改名模型时）
 function refreshRoutingOptions(useState) {
-  // 外部 agent 只能用来解题：只出现在解题默认模型和按题型指定里；分类 / 题解 / 规划 / 审查 / 故障转移池只列模型 API
+  // 外部 agent 能用来解题：出现在解题默认模型、按题型指定、以及"故障转移 / 增援战队池"里（增援时轮到它）；
+  // 但分类 / 题解 / 规划 / 审查只列模型 API（agent 不能做这些辅助角色）
   const profs = gatherProfiles(), ids = profs.map(p => p.id), llm = profs.filter(p => p.kind !== "agent");
   const dom = !useState && $("r_solver").options.length > 0;
   const cur = dom ? {solver: $("r_solver").value, triage: $("r_triage").value, writeup: $("r_writeup").value,
@@ -533,8 +534,8 @@ function refreshRoutingOptions(useState) {
   $("r_reviewer").innerHTML = opt(cur.reviewer || "", "（复用分类模型）", llm);
   $("r_cats").innerHTML = CATS.map(cat => `<div class="f"><label>${cat}</label>
     <select data-cat="${cat}">${opt(catSel[cat] || "", "默认")}</select></div>`).join("");
-  $("r_pool").innerHTML = llm.length ? llm.map(p =>
-    `<label><input type="checkbox" value="${esc(p.id)}" ${poolSel.has(p.id) ? "checked" : ""}> ${esc(p.id)}</label>`).join("")
+  $("r_pool").innerHTML = profs.length ? profs.map(p =>
+    `<label><input type="checkbox" value="${esc(p.id)}" ${poolSel.has(p.id) ? "checked" : ""}> ${esc(profLabel(p))}</label>`).join("")
     : `<span class="muted sm">先添加模型</span>`;
 }
 function gatherRouting() {
@@ -801,6 +802,7 @@ async function loadConfig() {
     $("w_total").value = w.total_budget_usd || 0;
     $("w_evrows").value = w.events_max_rows ?? 200000; $("w_evdays").value = w.events_max_days || 0;
     $("w_rdir").value = String(w.reinforce_directions !== false); $("w_rmax").value = w.reinforce_max || 2; $("w_afo").value = String(w.agent_failover !== false); $("w_review").value = String(w.reviewer_enabled !== false);
+    $("w_blitz").value = String(w.multi_model_blitz === true);
     $("w_rvafter").value = w.review_after_minutes ?? 8; $("w_rvint").value = w.review_interval_minutes ?? 6;
     $("w_rvsteps").value = w.review_min_steps ?? 12;
     $("w_shell").innerHTML = (env.shell_choices || ["auto"]).map(x =>
@@ -861,6 +863,7 @@ async function saveConfig() {
         total_budget_usd: +($("w_total").value || 0),
         events_max_rows: +($("w_evrows").value || 0), events_max_days: +($("w_evdays").value || 0),
         reinforce_directions: $("w_rdir").value === "true", reinforce_max: +($("w_rmax").value || 2), agent_failover: $("w_afo").value === "true", reviewer_enabled: $("w_review").value === "true",
+        multi_model_blitz: $("w_blitz").value === "true",
         review_after_minutes: Math.max(0, +($("w_rvafter").value || 8)),
         review_interval_minutes: Math.max(1, +($("w_rvint").value || 6)),
         review_min_steps: Math.max(0, Math.round(+($("w_rvsteps").value || 12)))},

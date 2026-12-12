@@ -39,6 +39,7 @@ class SyncReport:
     added: list = field(default_factory=list)          # [(cid, name)]
     team_solved: list = field(default_factory=list)    # [(cid, name)]
     hints: list = field(default_factory=list)          # [(cid, name, hint)]
+    reopened: list = field(default_factory=list)       # [(cid, name)]：平台放出新 hint 后自动重开的放弃题
     skipped: int = 0
     details: int = 0                                   # 本轮请求了几次题目详情
     errors: list = field(default_factory=list)
@@ -223,9 +224,18 @@ async def sync_once(bb: Blackboard, conns: dict, att_root: str, auto_import: boo
                 await bb.update_challenge(local.id, **upd)
                 if "remote" in upd:
                     await bb.add_event("sync", "help", f"平台更新了连接信息：{new_remote[:200]}", local.id)
+            new_hint = False
             for h in getattr(detail, "hints", []) or []:
                 if not await bb.has_hint(local.id, h):
                     await bb.add_hint(local.id, h, source="platform")
                     await bb.add_event("sync", "help", f"平台新提示：{h[:300]}", local.id)
                     total.hints.append((local.id, local.name, h))
+                    new_hint = True
+            # 平台中途放出新 hint，而这道题已经被放弃 / 卡住：自动重开重试（真实比赛里 hint 常能解锁放弃的题）。
+            # reset_challenge 只在没人正在打时生效，并会重置失败计数，给它带着新 hint 再来一轮。
+            if new_hint and local.status in (Status.GIVEUP, Status.STUCK):
+                if await bb.reset_challenge(local.id):
+                    await bb.add_event("sync", "note",
+                                       f"平台放出新提示，自动重开已放弃的《{local.name}》再试一轮", local.id)
+                    total.reopened.append((local.id, local.name))
     return total

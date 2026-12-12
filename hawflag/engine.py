@@ -317,10 +317,15 @@ class Swarm:
                     self._untriaged.add(c.id)
                 return c, "claim"
         # 2) 增援：值得多派一个 worker 的在打题目（原子 join，上限可配置，防并发超额）
-        cap = max(1, int(getattr(self.cfg.swarm, "reinforce_max", 2) or 2))
-        if self.cfg.swarm.reinforce and cap > 1:
+        base_cap = max(1, int(getattr(self.cfg.swarm, "reinforce_max", 2) or 2))
+        blitz = bool(getattr(self.cfg.swarm, "multi_model_blitz", False))
+        if self.cfg.swarm.reinforce:
             for c in challenges:
-                if (c.status == Status.RUNNING and c.assigned < cap and self._model_usable(c)
+                # 多模型齐攻（开关）：难题的并发上限抬到"战队规模"，让池里每个不同模型都能同时上
+                cap = base_cap
+                if blitz and c.difficulty == "hard":
+                    cap = max(cap, min(8, len(self.models._team_ids(c.category, c.model_profile))))
+                if (cap > 1 and c.status == Status.RUNNING and c.assigned < cap and self._model_usable(c)
                         and await self._wants_help(c, endgame)):
                     if await self.bb.join_challenge(c.id, cap=cap):
                         return c, "join"
@@ -498,8 +503,11 @@ class Swarm:
             step_budget = base_steps
             if bonus > 1.0 and (mode == "join" or failures > 0 or fresh.difficulty == "hard"):
                 step_budget = int(base_steps * bonus)
-            # 路由到外部 agent（Claude Code / Codex）：跑 CLI，不用故障转移池
-            agent_prof = self.models.resolve_agent(fresh.category, fresh.model_profile)
+            # 按 worker 槽位选模型：主用 + 故障转移池组成"战队"，增援 / 重试的第 N 个 worker 轮到池里不同的
+            # 一个（池里现在也可以放外部 agent 强模型）。修复了"主用是 agent 时所有增援还用同一个 agent"的问题，
+            # 也让"flash 主攻 + 强模型增援"这种真正的多模型解题成为可能。
+            chosen = self.models.worker_profile(fresh.category, fresh.model_profile, worker_index)
+            agent_prof = chosen if (chosen is not None and chosen.is_agent) else None
             if agent_prof is not None:
                 why = self._agent_failover_reason(fresh, agent_prof)
                 if why:
@@ -510,7 +518,11 @@ class Swarm:
                 client = AgentClient(agent_prof)
                 self._agent_clients.append(client)
             else:
-                endpoints = self.models.resolve(fresh.category, fresh.model_profile, worker_index)
+                # 选中的是 LLM：以它为主用，池里其余 LLM 作故障转移；agent 不可用降级时退回常规解析
+                if chosen is not None and not chosen.is_agent:
+                    endpoints = self.models.llm_failover(chosen.id, fresh.category, fresh.model_profile)
+                else:
+                    endpoints = self.models.resolve(fresh.category, fresh.model_profile, worker_index)
                 if not endpoints:  # 没有任何可用模型 → 不是本题的问题，放弃并提示
                     log.error("[%s] 无可用模型，放弃《%s》", name, fresh.name)
                     await self.bb.release_challenge(fresh.id, solved=False, giveup=True)
@@ -934,11 +946,14 @@ class Swarm:
         for cid, nm in rep.team_solved:
             self.interrupt(cid, "solved_elsewhere")
             await self._notify("team_solved", f"《{nm}》已被队友解出", "已停止本地解题")
+        for cid, nm in getattr(rep, "reopened", []):
+            await self._notify("new_challenge", f"重开《{nm}》", "平台放出新提示，自动重开已放弃的题再试")
         self.last_sync = {"at": time.time(), "added": len(rep.added), "team_solved": len(rep.team_solved),
-                          "hints": len(rep.hints), "errors": rep.errors, "backoff": self._sync_backoff,
-                          "details": rep.details}
-        if rep.added or rep.team_solved or rep.hints:
-            log.info("平台同步：新题 %d，队友已解 %d，新提示 %d", len(rep.added), len(rep.team_solved), len(rep.hints))
+                          "hints": len(rep.hints), "reopened": len(getattr(rep, "reopened", [])),
+                          "errors": rep.errors, "backoff": self._sync_backoff, "details": rep.details}
+        if rep.added or rep.team_solved or rep.hints or getattr(rep, "reopened", []):
+            log.info("平台同步：新题 %d，队友已解 %d，新提示 %d，重开 %d", len(rep.added), len(rep.team_solved),
+                     len(rep.hints), len(getattr(rep, "reopened", [])))
         return self.last_sync
 
     async def prune_events(self) -> int:
