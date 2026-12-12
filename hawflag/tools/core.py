@@ -691,17 +691,53 @@ async def _mark_solved(ctx: ToolContext, flag: str) -> None:
     ctx.done_reason = "solved"
 
 
+HELP_WAIT_TIMEOUT = 900.0      # wait=true 时最多等这么久（秒）；超时让 agent 先继续，求助仍挂在协助台
+HELP_WAIT_POLL = 4.0           # 等待期间轮询协助台的间隔（秒）
+_HELP_KINDS = ("info", "cookie", "file", "other")
+
+
 async def _request_help(ctx: ToolContext, args: dict) -> str:
-    q = args.get("question", "").strip()
+    q = str(args.get("question", "")).strip()
+    kind = str(args.get("kind", "") or "info").strip().lower()
+    if kind not in _HELP_KINDS:
+        kind = "info"
+    wait = bool(args.get("wait"))
     ctx.help_request = q
     await ctx.bb.add_event(ctx.agent_name, "help", q, ctx.challenge.id)
+    aid = await ctx.bb.add_assist(ctx.challenge.id, ctx.agent_name, kind, q,
+                                  attempt_id=ctx.attempt_id, waiting=wait)
     if ctx.on_help is not None:
         try:
             await ctx.on_help(q)
         except Exception:  # noqa: BLE001
             pass
-    return ("已把求助写入黑板并通知队友；如有人回复，会以「[人工提示]」出现在对话里。"
-            "现在先换个思路继续推进，不要停下来等。")
+    if not wait:
+        return ("已把求助写入黑板 / 协助台并通知队友；如有人回复，会以「[人工提示]」出现在对话里。"
+                "现在先换个思路继续推进，不要停下来等。")
+    # wait=true：在协助台等人回填（await 期间让出事件循环，不卡别的题；暂停/中止会取消本会话，自然结束）
+    await ctx.bb.add_event(ctx.agent_name, "note", f"等待人工协助中：{q[:200]}", ctx.challenge.id)
+    waited = 0.0
+    while waited < HELP_WAIT_TIMEOUT:
+        await asyncio.sleep(HELP_WAIT_POLL)
+        waited += HELP_WAIT_POLL
+        st = await ctx.bb.assist_status(aid)
+        if st == "answered":
+            a = await ctx.bb.get_assist(aid) or {}
+            ans = str(a.get("answer") or "").strip()
+            files = [f for f in str(a.get("answer_files") or "").splitlines() if f.strip()]
+            parts = ["【人工协助已送达】"]
+            if ans:
+                parts.append(ans)
+            if files:
+                parts.append("已为你放到附件目录的文件（用 list_files / read_file 读取）：\n"
+                             + "\n".join(f"  - {f}" for f in files))
+            parts.append("请据此继续解题。")
+            return "\n".join(parts)
+        if st in ("dismissed", ""):
+            return "这条协助请求已被人工关闭 / 忽略。请换个思路继续，确实无路时再 give_up。"
+    await ctx.bb.set_assist_waiting(aid, False)
+    return ("等待人工协助超时；求助仍挂在协助台，回填后会以「[人工提示]」出现在对话里。"
+            "先换个思路继续推进，不要干等。")
 
 
 async def _give_up(ctx: ToolContext, args: dict) -> str:
@@ -811,8 +847,17 @@ def build_core_tools() -> list[Tool]:
                  "flag": {"type": "string"}, "force": {"type": "boolean"}},
               "required": ["flag"]},
              _submit_flag),
-        Tool("request_help", "卡住时描述你的进展与卡点，请求增援或跨题线索。",
-             {"type": "object", "properties": {"question": {"type": "string"}},
+        Tool("request_help",
+             "卡住时请求人工协助或跨题线索：question 写清进展、卡点、具体需要什么。"
+             "kind：info=信息/思路，cookie=需要登录态/Cookie/凭据，file=需要人把某资源下载好放进来，other=其它。"
+             "wait=true 表示没有它就没法继续（如必须的 Cookie、必须的资源文件）——工具会在「协助台」等人回填，"
+             "并把回填的文本和文件路径直接返回给你（最多等一段时间，超时会让你先继续、求助仍挂着）；"
+             "wait=false（默认）则写下求助后立刻换思路继续，不等人。",
+             {"type": "object", "properties": {
+                 "question": {"type": "string", "description": "进展 + 卡点 + 具体需要什么协助"},
+                 "kind": {"type": "string", "enum": ["info", "cookie", "file", "other"],
+                          "description": "协助类型（默认 info）"},
+                 "wait": {"type": "boolean", "description": "true=没有它没法继续，等人回填再继续；false=写下就继续"}},
               "required": ["question"]},
              _request_help),
         Tool("give_up", "确实无从下手时结束本次会话（题目会落回待增援）。",

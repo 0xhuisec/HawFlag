@@ -120,8 +120,8 @@ function setTheme(t) {
 function cycleTheme() { const order = ["auto", "light", "dark"]; setTheme(order[(order.indexOf(getTheme()) + 1) % 3]); }
 
 // ======== 页面切换（地址栏 #页面 记住当前页）========
-const VIEWS = {dash: "总览", chal: "题目", act: "活动", facts: "共享线索", flags: "Flag", models: "模型战绩",
-  skills: "题型指南", team: "团队", config: "配置", tools: "工具库"};
+const VIEWS = {dash: "总览", chal: "题目", act: "活动", facts: "共享线索", flags: "Flag", assist: "人工协助",
+  models: "模型战绩", skills: "题型指南", team: "团队", config: "配置", tools: "工具库"};
 const VIEW_ORDER = Object.keys(VIEWS);
 let CUR_VIEW = "";
 const canSee = (v) => !["team", "config"].includes(v) || ROLE === "admin";
@@ -165,6 +165,7 @@ async function showView(v, opts = {}) {
   if (v === "act") renderFeed(true);
   if (v === "facts") loadFacts();
   if (v === "flags") loadFlags();
+  if (v === "assist") loadAssists();
   if (v === "models") { loadModelStats(); loadRecommend(); }
   if (v === "skills") loadSkills();
   if (v === "team") loadTeam();
@@ -981,6 +982,7 @@ async function loadStats() {
   if (CUR_VIEW === "dash") renderSetup();
   $("mWorkers").textContent = st.workers_busy || 0; $("mWorkerCap").textContent = st.workers_total || 0;
   $("navChal").textContent = st.total || ""; $("navFlags").textContent = solved || "";
+  $("navAssist").textContent = st.open_assists || "";
   if (st.version) $("verText").textContent = "v" + st.version;
   const ls = st.last_sync || {};
   const syncText = !ls.at ? "" : ls.error ? `上次同步失败：${ls.error}`
@@ -2058,6 +2060,82 @@ async function togglePin(id, pinned) { await post(`/api/facts/${id}`, {pinned});
 async function deleteFact(id) {
   if (!(await uiConfirm("删除这条线索？", {okText: "删除", danger: true}))) return;
   const r = await post(`/api/facts/${id}/delete`); toast(r.ok ? "已删除" : (r.error || "失败"), r.ok ? "ok" : "err"); loadFacts();
+}
+
+// ======== 人工协助台 ========
+const ASSIST_KIND = {info: "信息 / 思路", cookie: "Cookie / 登录态", file: "资源文件", other: "其它"};
+
+async function loadAssists() {
+  const status = $("assistStatus").value || "open";
+  const r = await api("/api/assists?status=" + status);
+  if (!r || !r.ok) return;
+  const items = r.items || [];
+  $("assistCount").textContent = `${items.length} 条`;
+  if (!items.length) {
+    const emptyMsg = status === "open"
+      ? "没有待处理的求助。agent 卡住、需要人工给 Cookie / 资源 / 关键信息时会出现在这里。"
+      : "还没有任何协助请求。";
+    $("assistList").innerHTML = `<div class="muted" style="padding:16px 2px">${esc(emptyMsg)}</div>`;
+    return;
+  }
+  const op = can("operator");
+  $("assistList").innerHTML = items.map(a => assistCard(a, op)).join("");
+}
+
+function assistCard(a, op) {
+  const open = a.status === "open";
+  const kindLabel = ASSIST_KIND[a.kind] || a.kind;
+  const chal = a.challenge
+    ? `<a class="link nt" onclick="openChallenge(${a.challenge_id})">#${a.challenge_id} ${esc(a.challenge)}</a>`
+    : `#${a.challenge_id}`;
+  const badges = `<span class="tag">${esc(kindLabel)}</span>`
+    + (open && a.waiting ? ` <span class="tag" style="color:#c80">等待中</span>` : "")
+    + (a.status === "answered" ? ` <span class="tag">已回填</span>` : "")
+    + (a.status === "dismissed" ? ` <span class="tag muted">已忽略</span>` : "");
+  const head = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">${badges}
+      <span class="muted sm nt">${chal} · ${esc(a.category || "")} · ${esc(a.agent || "")}</span>
+      <span style="flex:1"></span><span class="muted sm nt">${fmtTime(a.created_at)}</span></div>`;
+  const need = `<div class="nt" style="white-space:pre-wrap;word-break:break-word;margin-bottom:8px">${esc(a.need || "")}</div>`;
+  let body;
+  if (!open) {
+    const files = (a.answer_files || "").split("\n").filter(Boolean)
+      .map(f => `<span class="tag nt">${esc(f)}</span>`).join(" ");
+    body = (a.answer ? `<div class="nt" style="white-space:pre-wrap;word-break:break-word">${esc(a.answer)}</div>` : "")
+      + (files ? `<div style="margin-top:6px">${files}</div>` : "")
+      + (a.answered_by ? `<div class="muted sm nt" style="margin-top:6px">${esc(a.answered_by)}</div>` : "");
+  } else if (op) {
+    body = `<textarea id="ans_${a.id}" rows="2" placeholder="回填文本：Cookie、登录态、关键信息、提示……"></textarea>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><input type="file" id="file_${a.id}" multiple>
+        <span style="flex:1"></span>
+        <button class="btn xs ghost" onclick="dismissAssist(${a.id})">忽略</button>
+        <button class="btn xs primary" onclick="respondAssist(${a.id})">回填并发送</button></div>`;
+  } else {
+    body = `<div class="muted sm">需要操作员权限才能回填</div>`;
+  }
+  return `<div class="panel" style="margin-bottom:10px">${head}${need}${body}</div>`;
+}
+
+async function respondAssist(id) {
+  const ta = $("ans_" + id), fi = $("file_" + id);
+  const answer = (ta ? ta.value : "").trim();
+  const files = fi ? [...(fi.files || [])] : [];
+  if (!answer && !files.length) return toast("回填文本和文件至少要有一个", "err");
+  const fd = new FormData();
+  fd.append("answer", answer);
+  for (const f of files) fd.append("files", f);
+  let r;
+  try { r = await (await fetch(`/api/assists/${id}/respond`, authed({method: "POST", body: fd}))).json(); }
+  catch (e) { return toast("失败", "err"); }
+  if (r.ok) {
+    toast(r.reopened ? "已回填，并重开了该题" : "已回填，已发给 agent", "ok");
+    loadAssists(); loadStats();
+  } else toast(r.error || "失败", "err");
+}
+
+async function dismissAssist(id) {
+  if (!(await uiConfirm("忽略这条求助？agent 不会收到这次回填。", {okText: "忽略", danger: true}))) return;
+  const r = await post(`/api/assists/${id}/dismiss`);
+  if (r.ok) { toast("已忽略", "ok"); loadAssists(); loadStats(); } else toast(r.error || "失败", "err");
 }
 
 // ======== 工具库 ========

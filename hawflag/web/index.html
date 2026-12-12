@@ -56,12 +56,13 @@
       <a href="#/act" data-v="act"><span class="k">03</span><span class="t">活动</span><span class="c" id="navAct"></span></a>
       <a href="#/facts" data-v="facts"><span class="k">04</span><span class="t">共享线索</span><span class="c" id="navFacts"></span></a>
       <a href="#/flags" data-v="flags"><span class="k">05</span><span class="t">Flag</span><span class="c" id="navFlags"></span></a>
-      <a href="#/models" data-v="models"><span class="k">06</span><span class="t">模型战绩</span></a>
-      <a href="#/skills" data-v="skills"><span class="k">07</span><span class="t">题型指南</span></a>
+      <a href="#/assist" data-v="assist"><span class="k">06</span><span class="t">人工协助</span><span class="c" id="navAssist"></span></a>
+      <a href="#/models" data-v="models"><span class="k">07</span><span class="t">模型战绩</span></a>
+      <a href="#/skills" data-v="skills"><span class="k">08</span><span class="t">题型指南</span></a>
       <div class="nav-sep need-admin"></div>
-      <a href="#/team" data-v="team" class="need-admin"><span class="k">08</span><span class="t">团队</span></a>
-      <a href="#/config" data-v="config" class="need-admin"><span class="k">09</span><span class="t">配置</span></a>
-      <a href="#/tools" data-v="tools"><span class="k">10</span><span class="t">工具库</span><span class="c" id="navTools"></span></a>
+      <a href="#/team" data-v="team" class="need-admin"><span class="k">09</span><span class="t">团队</span></a>
+      <a href="#/config" data-v="config" class="need-admin"><span class="k">10</span><span class="t">配置</span></a>
+      <a href="#/tools" data-v="tools"><span class="k">11</span><span class="t">工具库</span><span class="c" id="navTools"></span></a>
     </nav>
     <div class="rail-foot">
       <button class="cmdk" onclick="openPalette()"><svg class="ic sm"><use href="#i-search"/></svg><span>快速跳转</span><kbd id="cmdkKey">⌘K</kbd></button>
@@ -300,7 +301,22 @@
         </div>
       </section>
 
-      <!-- 06 模型战绩 -->
+      <!-- 06 人工协助 -->
+      <section id="assist" class="view">
+        <div class="page-head"><span class="idx">06</span><h1>人工协助</h1>
+          <span class="sub">agent 卡在没法自动化的地方时（要 Cookie / 登录态、要下载某个资源、要一条关键信息）会在这里求助；你回填后它就能接着做。标了「等待中」的是它正停下等你</span>
+          <div class="actions"><button class="btn sm ghost icon" title="刷新" onclick="loadAssists()"><svg class="ic sm"><use href="#i-refresh"/></svg></button></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <select id="assistStatus" onchange="loadAssists()"><option value="open">待处理</option><option value="all">全部</option></select>
+            <div class="grow"></div><span class="muted sm" id="assistCount"></span>
+          </div>
+          <div id="assistList"></div>
+        </div>
+      </section>
+
+      <!-- 07 模型战绩 -->
       <section id="models" class="view">
         <div class="page-head"><span class="idx">06</span><h1>模型战绩</h1>
           <span class="sub">按每次解题会话统计（人工停止/中止、别人已解的不计入）· 花费按模型单价估算</span>

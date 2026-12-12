@@ -1185,6 +1185,82 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
         rows = [vars(e) for e in reversed(evs) if e.type in ("ask", "answer")][-100:]
         return {"ok": True, "items": rows, "pending": ask_pending.get(cid, 0)}
 
+    # ---- 人工协助台（assists）：agent 用 request_help 求助 → 人在这里回填 cookie / 文件 / 信息 ----
+    @app.get("/api/assists")
+    async def assists_list(status: str = "open"):
+        st = "" if status == "all" else (status or "open")
+        return {"ok": True, "items": await bb.list_assists(st, 300),
+                "open": await bb.open_assist_count()}
+
+    @app.post("/api/assists/{aid}/respond")
+    async def assist_respond(aid: int, request: Request,
+                             answer: str = Form(""),
+                             files: list[UploadFile] = File(default=[])):
+        a = await bb.get_assist(aid)
+        if a is None:
+            return JSONResponse({"ok": False, "error": "协助请求不存在"}, status_code=404)
+        if a["status"] != "open":
+            return JSONResponse({"ok": False, "error": "这条协助请求已经处理过了"}, status_code=400)
+        cid = a["challenge_id"]
+        answer = (answer or "").strip()
+        # 文件落到本题附件目录的 assist/ 子目录：agent 用 list_files / read_file 就能读到
+        real = [f for f in (files or []) if f and f.filename]
+        saved_rel: list[str] = []
+        if real:
+            base = a.get("files_dir") or os.path.join(workdir, "attachments", f"local_{cid}")
+            dest = os.path.join(base, "assist")
+            os.makedirs(dest, exist_ok=True)
+            for uf in real:
+                safe = sysenv.safe_filename(os.path.basename(uf.filename.replace("\\", "/")), "")
+                if not safe:
+                    continue
+                with open(os.path.join(dest, safe), "wb") as out:
+                    while True:
+                        chunk = await uf.read(1 << 20)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                saved_rel.append(f"assist/{safe}")
+            if not a.get("files_dir"):
+                await bb.update_challenge(cid, files_dir=base)
+        if not answer and not saved_rel:
+            return JSONResponse({"ok": False, "error": "回填文本和文件至少要有一个"}, status_code=400)
+        u = _user(request)
+        who = u.username if u else "human"
+        if not await bb.answer_assist(aid, answer, "\n".join(saved_rel), who):
+            return JSONResponse({"ok": False, "error": "这条协助请求已经处理过了"}, status_code=400)
+        # 把回填作为提示喂回 agent（在打的会实时看到；重开后开场也会带上）
+        lines = [answer] if answer else []
+        if saved_rel:
+            lines.append("已放入附件目录的协助资源（用 list_files / read_file 读取）：\n"
+                         + "\n".join(f"  - {p}" for p in saved_rel))
+        await bb.add_hint(cid, ("[人工协助] " + "\n".join(lines))[:4000], source="human")
+        await bb.add_event(who, "help",
+                           f"人工协助已回填（{a['kind']}）：{(answer or '；'.join(saved_rel))[:300]}", cid)
+        # 若该题已放弃 / 卡住，回填后自动重开，让下一次尝试用上
+        c = await bb.get_challenge(cid)
+        reopened = False
+        if c is not None and c.status in (Status.GIVEUP, Status.STUCK):
+            reopened = await bb.reset_challenge(cid)
+            if reopened:
+                await bb.add_event("human", "note", "收到人工协助，自动重开本题", cid)
+        _note(request, f"回填协助 #{aid}" + (f"（重开《{c.name}》）" if reopened and c else ""))
+        return {"ok": True, "files": len(saved_rel), "reopened": reopened,
+                "delivered_live": bool(c and c.status == Status.RUNNING)}
+
+    @app.post("/api/assists/{aid}/dismiss")
+    async def assist_dismiss(aid: int, request: Request):
+        a = await bb.get_assist(aid)
+        if a is None:
+            return JSONResponse({"ok": False, "error": "协助请求不存在"}, status_code=404)
+        u = _user(request)
+        who = u.username if u else "human"
+        if not await bb.dismiss_assist(aid, who):
+            return JSONResponse({"ok": False, "error": "这条协助请求已经处理过了"}, status_code=400)
+        await bb.add_event(who, "note", f"忽略协助请求 #{aid}", a["challenge_id"])
+        _note(request, f"忽略协助 #{aid}")
+        return {"ok": True}
+
     # ---- 结构化记忆（每道题的已确认关键信息）：agent 用 remember 写，人也可以在题目详情里加 / 改 / 删 ----
     @app.get("/api/challenges/{cid}/findings")
     async def findings_list(cid: int):
@@ -1779,6 +1855,7 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
                 "tokens": sum(c.tokens for c in cs), "version": __version__,
                 "workers_busy": sum(1 for w in ws if w.get("state") == "working"),
                 "workers_total": sum(1 for w in ws if w.get("state") != "exited"),
+                "open_assists": await bb.open_assist_count(),
                 "running": mgr.running, "usage": mgr.usage(),
                 "last_sync": mgr.swarm.last_sync if mgr.swarm else {},
                 # 比赛时间与整场预算（页面倒计时 / 冲刺提示用）

@@ -3,6 +3,29 @@
 // 新增界面文字时，en / ja / ko 三个语言包都要加（tests/test_frontend.py 会检查三者的键是否一致）。
 (window.I18N_PACKS = window.I18N_PACKS || {}).en = function (T) {
   const dict = {
+    // 人工协助台
+    "人工协助": "Assist",
+    "agent 卡在没法自动化的地方时（要 Cookie / 登录态、要下载某个资源、要一条关键信息）会在这里求助；你回填后它就能接着做。标了「等待中」的是它正停下等你":
+      "When an agent gets stuck on something it can't automate (needs a cookie / session, a resource downloaded, or one key piece of info) it asks for help here; fill it in and it continues. \"Waiting\" means it is paused waiting for you.",
+    "Cookie / 登录态": "Cookie / session",
+    "信息 / 思路": "Info / idea",
+    "资源文件": "Resource file",
+    "其它": "Other",
+    "刷新": "Refresh",
+    "回填并发送": "Send to agent",
+    "回填文本：Cookie、登录态、关键信息、提示……": "Text to send: cookie, session, key info, a hint…",
+    "回填文本和文件至少要有一个": "Provide text or a file",
+    "已回填": "Answered",
+    "已回填，已发给 agent": "Sent to the agent",
+    "已回填，并重开了该题": "Sent; challenge reopened",
+    "已忽略": "Dismissed",
+    "忽略": "Dismiss",
+    "忽略这条求助？agent 不会收到这次回填。": "Dismiss this request? The agent won't get a response.",
+    "没有待处理的求助。agent 卡住、需要人工给 Cookie / 资源 / 关键信息时会出现在这里。":
+      "No open requests. When an agent is stuck and needs a cookie / resource / key info, it shows up here.",
+    "等待中": "Waiting",
+    "还没有任何协助请求。": "No assist requests yet.",
+    "需要操作员权限才能回填": "Operator role required to respond",
     "平台的自定义接口映射不是有效的 JSON 对象": "Platform custom endpoint mapping is not a valid JSON object",
     "重新生成会覆盖人工修改过的题解，确定？": "Regenerating will overwrite the manually edited writeup. Continue?",
     // 导航 / 顶栏

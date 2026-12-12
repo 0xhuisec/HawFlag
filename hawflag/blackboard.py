@@ -159,11 +159,28 @@ CREATE TABLE IF NOT EXISTS aux_costs (            -- 解题会话以外的模型
     cost_usd REAL DEFAULT 0,
     created_at REAL
 );
+CREATE TABLE IF NOT EXISTS assists (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    challenge_id INTEGER NOT NULL,
+    attempt_id INTEGER DEFAULT 0,
+    agent TEXT DEFAULT '',
+    kind TEXT DEFAULT 'info',            -- info / cookie / file / other
+    need TEXT NOT NULL,                   -- agent 描述需要什么人工协助
+    status TEXT DEFAULT 'open',           -- open / answered / dismissed
+    waiting INTEGER DEFAULT 0,            -- 1=有 agent 正阻塞等待这条回填
+    answer TEXT DEFAULT '',               -- 人工回填的文本
+    answer_files TEXT DEFAULT '',         -- 回填的文件（相对 files_dir，换行分隔）
+    answered_by TEXT DEFAULT '',
+    created_at REAL,
+    answered_at REAL DEFAULT 0
+);
 CREATE INDEX IF NOT EXISTS idx_findings_chal ON findings(challenge_id);
 CREATE INDEX IF NOT EXISTS idx_facts_chal ON facts(challenge_id);
 CREATE INDEX IF NOT EXISTS idx_events_chal ON events(challenge_id);
 CREATE INDEX IF NOT EXISTS idx_hints_chal ON hints(challenge_id);
 CREATE INDEX IF NOT EXISTS idx_attempts_chal ON attempts(challenge_id);
+CREATE INDEX IF NOT EXISTS idx_assists_chal ON assists(challenge_id);
+CREATE INDEX IF NOT EXISTS idx_assists_status ON assists(status);
 """
 
 _ATTEMPT_COLS = ("id", "challenge_id", "agent", "model", "category", "started_at", "ended_at",
@@ -757,6 +774,65 @@ class Blackboard:
         return self._conn.execute(
             "SELECT 1 FROM hints WHERE challenge_id=? AND content=? LIMIT 1",
             (challenge_id, content)).fetchone() is not None
+
+    # ---- assists（人工协助台：agent 求助 → 人回填 cookie / 文件 / 信息）----
+    @_offload
+    def add_assist(self, challenge_id: int, agent: str, kind: str, need: str,
+                   attempt_id: int = 0, waiting: bool = False) -> int:
+        cur = self._conn.execute(
+            "INSERT INTO assists(challenge_id,attempt_id,agent,kind,need,status,waiting,created_at)"
+            " VALUES(?,?,?,?,?,'open',?,?)",
+            (challenge_id, attempt_id, agent, (kind or "info"), need, 1 if waiting else 0, time.time()))
+        self._conn.commit()
+        return cur.lastrowid
+
+    @_offload
+    def set_assist_waiting(self, aid: int, waiting: bool) -> None:
+        self._conn.execute("UPDATE assists SET waiting=? WHERE id=?", (1 if waiting else 0, aid))
+        self._conn.commit()
+
+    @_offload
+    def assist_status(self, aid: int) -> str:
+        r = self._conn.execute("SELECT status FROM assists WHERE id=?", (aid,)).fetchone()
+        return r["status"] if r else ""
+
+    @_offload
+    def get_assist(self, aid: int) -> Optional[dict]:
+        r = self._conn.execute(
+            "SELECT a.*, c.name AS challenge, c.category AS category, c.status AS challenge_status,"
+            " c.files_dir AS files_dir FROM assists a LEFT JOIN challenges c ON c.id=a.challenge_id"
+            " WHERE a.id=?", (aid,)).fetchone()
+        return dict(r) if r else None
+
+    @_offload
+    def list_assists(self, status: str = "open", limit: int = 300) -> list[dict]:
+        sql = ("SELECT a.*, c.name AS challenge, c.category AS category, c.status AS challenge_status"
+               " FROM assists a LEFT JOIN challenges c ON c.id=a.challenge_id"
+               + (" WHERE a.status=?" if status else "")
+               + " ORDER BY a.waiting DESC, a.id DESC LIMIT ?")
+        rows = self._conn.execute(sql, ((status, limit) if status else (limit,))).fetchall()
+        return [dict(r) for r in rows]
+
+    @_offload
+    def open_assist_count(self) -> int:
+        return int(self._conn.execute("SELECT COUNT(*) FROM assists WHERE status='open'").fetchone()[0])
+
+    @_offload
+    def answer_assist(self, aid: int, answer: str, answer_files: str, answered_by: str) -> bool:
+        cur = self._conn.execute(
+            "UPDATE assists SET status='answered', waiting=0, answer=?, answer_files=?, answered_by=?,"
+            " answered_at=? WHERE id=? AND status='open'",
+            (answer, answer_files, answered_by, time.time(), aid))
+        self._conn.commit()
+        return cur.rowcount > 0
+
+    @_offload
+    def dismiss_assist(self, aid: int, by: str = "") -> bool:
+        cur = self._conn.execute(
+            "UPDATE assists SET status='dismissed', waiting=0, answered_by=?, answered_at=?"
+            " WHERE id=? AND status='open'", (by, time.time(), aid))
+        self._conn.commit()
+        return cur.rowcount > 0
 
     # ---- attempts（会话记录：阶段总结 / 模型战绩 / 预算）----
     @_offload
