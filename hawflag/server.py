@@ -40,7 +40,7 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, attachments, secrets_store, toolbox, writeup
+from . import __version__, attachments, readiness, secrets_store, toolbox, writeup
 from . import notify as notify_mod
 from .injection import detect as detect_injection
 from . import sysenv, webconfig
@@ -1863,6 +1863,13 @@ def create_app(data_dir: str, skill_dir: str | None = None, web_dir: str | None 
                 "end_time": sw.get("end_time", 0), "endgame_minutes": sw.get("endgame_minutes", 30),
                 "total_budget_usd": sw.get("total_budget_usd", 0), "now": time.time(),
                 "halted": mgr.swarm.halted if mgr.swarm else ""}
+
+    @app.get("/api/readiness")
+    async def readiness_check():
+        """开打前配置体检：列出会拖垮解题成功率的坑（文案在前端按 code 本地化）。"""
+        pub = await webconfig.get_public_models(bb)
+        sw = (await webconfig.get_public_config(bb)).get("swarm", {})
+        return {"ok": True, "warnings": readiness.check(pub["profiles"], pub["routing"], sw)}
 
     @app.get("/api/stats/timeline")
     async def stats_timeline():

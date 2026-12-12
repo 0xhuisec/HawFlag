@@ -160,7 +160,7 @@ async function showView(v, opts = {}) {
   updateTitle();
   setHash(v, changed && !opts.replace);               // 切页留一条历史记录：浏览器的后退 / 前进能在页面间切换
   if (changed) window.scrollTo(0, 0);
-  if (v === "dash") { loadChallenges(); loadWorkers(); loadTimeline(); renderMiniFeed(); renderSetup(); }
+  if (v === "dash") { loadChallenges(); loadWorkers(); loadTimeline(); renderMiniFeed(); renderSetup(); loadReadiness(); }
   if (v === "chal") { fillChallengeModels(); if (can("admin")) fillImportConns(); loadChallenges(); }
   if (v === "act") renderFeed(true);
   if (v === "facts") loadFacts();
@@ -883,7 +883,7 @@ async function saveConfig() {
     post("/api/platforms", {platforms}),
     post("/api/notify", {channels}),
   ]);
-  if (r1.ok && r2.ok && r3.ok && r4.ok) { toast("配置已保存", "ok"); clearDirty(); loadConfig(); loadStats(); }
+  if (r1.ok && r2.ok && r3.ok && r4.ok) { toast("配置已保存", "ok"); clearDirty(); loadConfig(); loadStats(); loadReadiness(); }
   else {
     // 部分保存成功：已经存下的那几组也要记住新名字，下次再保存才不会按旧名字把密钥冲掉
     if (r1.ok) syncOrigIds("#profileList .prow", ".p_id");
@@ -954,6 +954,33 @@ function updateCfgNav() {
 
 // ======== 统计 / 顶部仪表条 ========
 let STATS = {}, CLOCK_SKEW = 0;
+// ======== 开打前配置体检 ========
+const READY_MSG = {
+  no_usable_model: "没有任何可用的解题模型：请在「配置 → 模型库」给至少一个模型填 API Key，或配置外部 agent。",
+  solver_not_usable: "默认解题模型没填 Key，开打后会一直 llm_unavailable。去「配置」改用带 Key 的模型或外部 agent。",
+  profiles_missing_key: "有模型没填 API Key，路由到它们会失败。",
+  reinforce_off: "增援没开：难题不会有第二个模型来增援。建议在「配置 → 解题」里打开。",
+  empty_pool: "故障转移 / 增援池是空的：重试和增援换不了模型、也就换不了思路。建议把别的模型（含强模型）加进池里。",
+  low_max_steps: "单会话步数上限偏低：难题容易卡在步数墙上。",
+};
+
+async function loadReadiness() {
+  const el = $("readyPanel"); if (!el) return;
+  const r = await api("/api/readiness");
+  const ws = (r && r.warnings) || [];
+  if (!ws.length) { el.style.display = "none"; el.innerHTML = ""; return; }
+  const row = (w) => {
+    const err = w.level === "error";
+    const n = (w.n !== undefined && w.n !== null) ? ` <span class="tag">${w.n}</span>` : "";
+    return `<div style="display:flex;gap:8px;align-items:flex-start;padding:4px 0">
+      <span style="color:${err ? "#d33" : "#c80"};flex:0 0 auto">${ic(err ? "x" : "bell")}</span>
+      <span class="nt">${esc(READY_MSG[w.code] || w.code)}${n}</span></div>`;
+  };
+  el.innerHTML = `<div class="panel-head"><h2>开打前检查</h2><span class="sub">这些配置会拖垮解题成功率，建议开打前处理</span></div>`
+    + ws.map(row).join("");
+  el.style.display = "";
+}
+
 async function loadStats() {
   const st = await api("/api/stats");
   if (!st || st.total === undefined) return;
@@ -2582,6 +2609,7 @@ async function tick() {
       await loadWorkers();
       renderBoard();
       if (TICKS % 10 === 0) loadTimeline();
+      if (TICKS % 5 === 0) loadReadiness();
     } else if (CUR_VIEW === "chal") loadChallenges();
     // 详情的「过程」页要显示在打的 worker：不在总览页时也刷新 worker 状态
     if (OPEN_CID && DRAWER_TAB === "flow") { if (CUR_VIEW !== "dash") await loadWorkersQuiet(); renderFlow(); }

@@ -27,6 +27,20 @@
     "等待中": "Waiting",
     "还没有任何协助请求。": "No assist requests yet.",
     "需要操作员权限才能回填": "Operator role required to respond",
+    // 开打前配置体检
+    "开打前检查": "Pre-run check",
+    "这些配置会拖垮解题成功率，建议开打前处理": "These settings hurt the solve rate — fix them before you start.",
+    "没有任何可用的解题模型：请在「配置 → 模型库」给至少一个模型填 API Key，或配置外部 agent。":
+      "No usable solver model: add an API key to at least one model under Settings → Models, or set up an external agent.",
+    "默认解题模型没填 Key，开打后会一直 llm_unavailable。去「配置」改用带 Key 的模型或外部 agent。":
+      "The default solver model has no key — it will be llm_unavailable the whole run. In Settings, switch to a keyed model or an external agent.",
+    "有模型没填 API Key，路由到它们会失败。": "Some models have no API key; routing to them will fail.",
+    "增援没开：难题不会有第二个模型来增援。建议在「配置 → 解题」里打开。":
+      "Reinforcement is off: hard challenges get no second model. Turn it on under Settings → Solving.",
+    "故障转移 / 增援池是空的：重试和增援换不了模型、也就换不了思路。建议把别的模型（含强模型）加进池里。":
+      "The failover / reinforcement pool is empty: retries and reinforcement can't switch models or approaches. Add other models (including a strong one) to the pool.",
+    "单会话步数上限偏低：难题容易卡在步数墙上。":
+      "The per-session step limit is low: hard challenges tend to hit the step wall.",
     "平台的自定义接口映射不是有效的 JSON 对象": "Platform custom endpoint mapping is not a valid JSON object",
     "重新生成会覆盖人工修改过的题解，确定？": "Regenerating will overwrite the manually edited writeup. Continue?",
     // 导航 / 顶栏
