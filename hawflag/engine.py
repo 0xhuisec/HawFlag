@@ -64,6 +64,14 @@ def _accepts_kw(fn, name: str) -> bool:
     return name in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
 
 
+def prioritize_live(endpoints: list, down_until: dict, now: float, ep_key) -> list:
+    """把眼下在退避中（_ep_down）的模型端点稳定地排到最后：健康的先试、坏的留作最后的故障转移。
+    全都在退避中时保持原样——宁可试一个可能没好的，也不把这道题搁置。"""
+    live = [e for e in endpoints if down_until.get(ep_key(e), 0) <= now]
+    down = [e for e in endpoints if down_until.get(ep_key(e), 0) > now]
+    return live + down
+
+
 class Swarm:
     def __init__(self, config: Config, bb: Blackboard, models: Models | None = None,
                  platforms: dict | None = None, persistent: bool = False):
@@ -523,6 +531,8 @@ class Swarm:
                     endpoints = self.models.llm_failover(chosen.id, fresh.category, fresh.model_profile)
                 else:
                     endpoints = self.models.resolve(fresh.category, fresh.model_profile, worker_index)
+                # 眼下在退避中的端点（刚报过 llm_unavailable）排到最后：别每道题都先拿没额度/抽风的模型白试一遍
+                endpoints = prioritize_live(endpoints, self._ep_down, time.time(), self._ep_key)
                 if not endpoints:  # 没有任何可用模型 → 不是本题的问题，放弃并提示
                     log.error("[%s] 无可用模型，放弃《%s》", name, fresh.name)
                     await self.bb.release_challenge(fresh.id, solved=False, giveup=True)
